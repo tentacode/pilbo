@@ -116,7 +116,10 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-router",
-    ["expo-build-properties", { ios: { ccacheEnabled: true }, android: { minSdkVersion: 30 } }],
+    [
+      "expo-build-properties",
+      { ios: { ccacheEnabled: true, enableSceneSupport: true }, android: { minSdkVersion: 30 } },
+    ],
     [
       "expo-splash-screen",
       {

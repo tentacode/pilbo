@@ -1,5 +1,7 @@
 # Widget iOS
 
+SPEC DÉPRIORISÉE : TROP DE CHANGEMENTS POUR UN APPORT MINIM DEPUIS LES NOTIFS HAPTIQUES
+
 On veut un widget sur l'écran d'accueil d'iOS pour valider une prise en un tap, sans ouvrir l'app.
 
 **Le design est en attente** : il sera fait plus tard sur Claude Design. Il faudra le demander avant de commencer l'implémentation de l'interface du widget.
