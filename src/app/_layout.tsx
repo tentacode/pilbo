@@ -18,6 +18,11 @@ import { getAppLanguage } from "@/features/settings/utils/appLanguage";
 import { DatabaseErrorScreen } from "@/shared/database/DatabaseErrorScreen";
 import { useDatabaseReady } from "@/shared/database/hooks/useDatabaseReady";
 import type { Database } from "@/shared/database/types";
+import { FatalErrorGate } from "@/shared/error-log/components/FatalErrorGate";
+import { UnexpectedExitDialog } from "@/shared/error-log/components/UnexpectedExitDialog";
+import { useFatalError } from "@/shared/error-log/hooks/useFatalError";
+import { useNavigationBreadcrumbs } from "@/shared/error-log/hooks/useNavigationBreadcrumbs";
+import { useSessionTracking } from "@/shared/error-log/hooks/useSessionTracking";
 import { setI18nLanguage } from "@/shared/i18n/i18n";
 
 export { ErrorBoundary } from "@/shared/error-handling/ErrorBoundary";
@@ -34,8 +39,12 @@ export default function RootLayout() {
   const fontsReady = useDesignSystemFonts();
   const onboardingDone = useOnboardingStore((state) => state.onboardingDone);
   const { isReady: databaseReady, error: databaseError } = useDatabaseReady(onDatabaseMigrated);
-  const canHideSplash = fontsReady && (databaseReady || databaseError !== undefined);
+  const fatalError = useFatalError();
+  const canHideSplash =
+    fatalError !== null || (fontsReady && (databaseReady || databaseError !== undefined));
   useReminderScheduling(databaseReady);
+  useSessionTracking();
+  useNavigationBreadcrumbs();
   useI18nLanguageSync();
   useColorSchemeSync();
 
@@ -53,28 +62,31 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <KeyboardProvider>
         <StatusBar style="auto" />
-        {databaseError ? (
-          <DatabaseErrorScreen error={databaseError} />
-        ) : (
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="index" />
-            <Stack.Protected guard={!onboardingDone}>
-              <Stack.Screen name="onboarding" />
-            </Stack.Protected>
-            <Stack.Protected guard={onboardingDone}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="not-medical" />
-              <Stack.Screen name="intake" options={{ presentation: "modal" }} />
-              <Stack.Screen name="med" options={{ presentation: "modal" }} />
-              <Stack.Screen name="med-appearance" options={{ presentation: "modal" }} />
-              <Stack.Screen name="med-log" options={{ presentation: "modal" }} />
-              <Stack.Screen name="stock" options={{ presentation: "modal" }} />
-              <Stack.Screen name="day/[date]" options={{ presentation: "modal" }} />
-              <Stack.Screen name="intake-log" options={{ presentation: "modal" }} />
-              <Stack.Screen name="sound" options={{ presentation: "modal" }} />
-            </Stack.Protected>
-          </Stack>
-        )}
+        <FatalErrorGate>
+          {databaseError ? (
+            <DatabaseErrorScreen error={databaseError} />
+          ) : (
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="index" />
+              <Stack.Protected guard={!onboardingDone}>
+                <Stack.Screen name="onboarding" />
+              </Stack.Protected>
+              <Stack.Protected guard={onboardingDone}>
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="not-medical" />
+                <Stack.Screen name="intake" options={{ presentation: "modal" }} />
+                <Stack.Screen name="med" options={{ presentation: "modal" }} />
+                <Stack.Screen name="med-appearance" options={{ presentation: "modal" }} />
+                <Stack.Screen name="med-log" options={{ presentation: "modal" }} />
+                <Stack.Screen name="stock" options={{ presentation: "modal" }} />
+                <Stack.Screen name="day/[date]" options={{ presentation: "modal" }} />
+                <Stack.Screen name="intake-log" options={{ presentation: "modal" }} />
+                <Stack.Screen name="sound" options={{ presentation: "modal" }} />
+              </Stack.Protected>
+            </Stack>
+          )}
+        </FatalErrorGate>
+        <UnexpectedExitDialog />
       </KeyboardProvider>
     </GestureHandlerRootView>
   );

@@ -17,11 +17,17 @@ describe("buildMailUrl", () => {
 });
 
 describe("openMail", () => {
-  it("opens the mail URL", () => {
+  it("opens the mail URL", async () => {
     jest.spyOn(Linking, "openURL").mockResolvedValue(true);
 
-    openMail("Pilbo");
+    await openMail("Pilbo");
 
     expect(Linking.openURL).toHaveBeenCalledWith("mailto:pilbo@tentacode.dev?subject=Pilbo&body=");
+  });
+
+  it("rejects when no mail app can open the URL", async () => {
+    jest.spyOn(Linking, "openURL").mockRejectedValue(new Error("No mail app"));
+
+    await expect(openMail("Pilbo")).rejects.toThrow("No mail app");
   });
 });

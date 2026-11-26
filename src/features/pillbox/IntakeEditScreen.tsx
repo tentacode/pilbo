@@ -24,6 +24,7 @@ import { type IntakeDraftError, validateIntakeDraft } from "./utils/validators";
 import { styles } from "./IntakeEditScreen.styles";
 import { formatIntakeTime } from "@/shared/i18n/formatters";
 import { useLanguage } from "@/shared/i18n/hooks/useLanguage";
+import { addBreadcrumb } from "@/shared/error-log/utils/breadcrumbs";
 
 export function IntakeEditScreen() {
   const { t } = useTranslation("pillbox");
@@ -39,6 +40,7 @@ export function IntakeEditScreen() {
   const nextIntakeDate = nextDueDate(recurrenceOf(draft), now, intakeDraft.isHandledToday);
 
   function handleSave() {
+    addBreadcrumb("intake-form:save");
     const error = validateIntakeDraft(draft);
     if (error !== null) {
       setDraftError(error);
@@ -49,6 +51,7 @@ export function IntakeEditScreen() {
   }
 
   function handleDelete() {
+    addBreadcrumb("intake-form:delete");
     setIsDeleteDialogVisible(false);
     if (savedIntakeId !== undefined) {
       intakeActions.archive(savedIntakeId);
@@ -63,7 +66,13 @@ export function IntakeEditScreen() {
           ? t("Nouvelle prise")
           : t("Prise de {{time}}", { time: formatIntakeTime(initialDraft.time) })
       }
-      leftAction={{ label: t("Annuler"), onPress: modalClosing.requestClose }}
+      leftAction={{
+        label: t("Annuler"),
+        onPress: () => {
+          addBreadcrumb("intake-form:cancel");
+          modalClosing.requestClose();
+        },
+      }}
       footer={<Button label={t("Enregistrer")} icon="check" onPress={handleSave} />}
     >
       <View style={styles.content}>

@@ -8,6 +8,7 @@ import { medTable } from "@/shared/database/schema";
 import { createTestDatabase } from "@/shared/database/testDatabase";
 import { countRows } from "@/shared/database/testHelpers";
 import type { Database } from "@/shared/database/types";
+import { clearBreadcrumbs, getBreadcrumbs } from "@/shared/error-log/utils/breadcrumbs";
 import { i18n } from "@/shared/i18n/i18n";
 
 import { archiveMed } from "@/features/meds/queries/archiveMed";
@@ -271,6 +272,32 @@ describe("MedScreen", () => {
 
     expect(findMed("Paracétamol")).toBeDefined();
     expect(countRows(mockDatabase, medTable)).toBe(8);
+  });
+
+  describe("breadcrumbs", () => {
+    beforeEach(() => {
+      clearBreadcrumbs();
+    });
+
+    it("records the submit press without the typed text", async () => {
+      await renderMedsMedScreen();
+
+      await typeIn("Nom", "Doliprane");
+      await fireEvent.press(screen.getByRole("button", { name: "Ajouter" }));
+
+      expect(getBreadcrumbs()).toEqual([
+        { at: expect.any(String), kind: "press", name: "med-form:submit" },
+      ]);
+      expect(JSON.stringify(getBreadcrumbs())).not.toContain("Doliprane");
+    });
+
+    it("records the back press", async () => {
+      await renderIntakeMedScreen();
+
+      await fireEvent.press(screen.getByRole("button", { name: "Retour" }));
+
+      expect(getBreadcrumbs().map(({ name }) => name)).toEqual(["med-form:back"]);
+    });
   });
 
   it("is translated in English", async () => {

@@ -1,6 +1,6 @@
 -include .env
 
-.PHONY: help install start testflight version-bump artwork sounds build-github-pages preview-github-pages github-pages-screenshots doctor clean build-simulator build-device build-release check-device-id android-build-emulator android-build-device android-build-release android-bundle android-beta check-android-device-id android-test-e2e check-android-emulator db-generate i18n-extract prettier lint typescript test-unit audit test-e2e tests
+.PHONY: help install start testflight version-bump artwork sounds build-github-pages preview-github-pages github-pages-screenshots doctor clean build-simulator build-device build-release check-device-id android-build-emulator android-build-device android-build-release android-bundle android-beta check-android-device-id android-test-e2e check-android-emulator db-generate symbolicate i18n-extract prettier lint typescript test-unit audit test-e2e tests
 
 RUBY_BIN = /opt/homebrew/opt/ruby/bin
 
@@ -15,6 +15,9 @@ ANDROID_DEVICE_NAME = $(shell adb devices -l | awk '$$1 == "$(ANDROID_DEVICE_ID)
 
 # Maestro targets the first device it finds (the plugged-in phone included): pass the emulator explicitly
 ANDROID_EMULATOR_ID = $(shell adb devices | awk '$$1 ~ /^emulator-/ && $$2 == "device" { print $$1; exit }')
+
+# make symbolicate: the source map archived by fastlane for the build of the report
+SYMBOLICATE_MAP = $(or $(MAP),source-maps/$(PLATFORM)-$(VERSION)-$(BUILD).map)
 
 # Colors
 CYAN = \033[0;36m
@@ -73,14 +76,14 @@ android-build-release: check-android-device-id ## Build and install "Pilbo" in R
 	@echo "$(GREEN)APK arm64: $(CURDIR)/$(ANDROID_RELEASE_APK_DIRECTORY)/app-arm64-v8a-release.apk$(NC)"
 	@echo "$(GREEN)APK universal: $(CURDIR)/$(ANDROID_RELEASE_APK_DIRECTORY)/app-universal-release.apk$(NC)"
 
-testflight: ## Build "Pilbo" and send it to TestFlight (fastlane)
-	PATH="$(RUBY_BIN):$$PATH" bundle exec fastlane ios beta
+testflight: ## Build "Pilbo" and send it to TestFlight (fastlane, BUILD_NUMBER=… to choose the build number, latest + 1 by default)
+	BUILD_NUMBER=$(BUILD_NUMBER) PATH="$(RUBY_BIN):$$PATH" bundle exec fastlane ios beta
 
 android-bundle: ## Build the "Pilbo" Android App Bundle without uploading it (BUILD_NUMBER=…)
 	BUILD_NUMBER=$(BUILD_NUMBER) PATH="$(RUBY_BIN):$$PATH" bundle exec fastlane android bundle
 
-android-beta: ## Build "Pilbo" and send it to the Play Store closed test (fastlane, TRACK=internal for the internal test)
-	TRACK=$(TRACK) PATH="$(RUBY_BIN):$$PATH" bundle exec fastlane android beta
+android-beta: ## Build "Pilbo" and send it to the Play Store closed test (fastlane, TRACK=internal for the internal test, BUILD_NUMBER=… to choose the versionCode, latest + 1 by default)
+	TRACK=$(TRACK) BUILD_NUMBER=$(BUILD_NUMBER) PATH="$(RUBY_BIN):$$PATH" bundle exec fastlane android beta
 
 version-bump: ## Bump the app version in app.config.ts (TYPE=major|minor|patch)
 	@node scripts/bumpVersion.mjs $(TYPE)
@@ -112,6 +115,11 @@ check-android-device-id:
 
 db-generate: ## Generate a SQLite migration from the Drizzle schema
 	pnpm drizzle-kit generate
+
+symbolicate: ## Symbolicate a stack from an error report (FILE=stack.txt, and MAP=… or PLATFORM=ios|android VERSION=… BUILD=…)
+	@test -n "$(FILE)" || (echo "$(RED)FILE is missing: make symbolicate FILE=stack.txt PLATFORM=android VERSION=1.0.0 BUILD=12$(NC)" && exit 1)
+	@test -f "$(SYMBOLICATE_MAP)" || (echo "$(RED)Source map not found: $(SYMBOLICATE_MAP) (see source-maps/)$(NC)" && exit 1)
+	pnpm exec metro-symbolicate "$(SYMBOLICATE_MAP)" < "$(FILE)"
 
 i18n-extract: ## Extract translation keys from the code to the locale files
 	pnpm run i18n:extract

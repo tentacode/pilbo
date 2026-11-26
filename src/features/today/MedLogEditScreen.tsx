@@ -14,6 +14,7 @@ import { DiscardChangesDialog } from "@/features/pillbox/components/DiscardChang
 import { IntakeTimeRow } from "@/features/pillbox/components/IntakeTimeRow";
 import { useModalClosing } from "@/features/pillbox/hooks/useModalClosing";
 import { StockEditHeader } from "@/features/stocks/components/StockEditHeader";
+import { addBreadcrumb } from "@/shared/error-log/utils/breadcrumbs";
 import { useMedLogEditing } from "./hooks/useMedLogEditing";
 import { isSameTime, takenTimeOf } from "./utils/medLogTime";
 import type { MedLogOfDay } from "./utils/todayTypes";
@@ -48,6 +49,7 @@ function MedLogEditForm({ medLog, onSave, onRemove }: MedLogEditFormProps) {
   }
 
   function handleRemove() {
+    addBreadcrumb("med-log:delete");
     onRemove();
     modalClosing.close();
   }

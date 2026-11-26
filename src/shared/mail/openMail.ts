@@ -6,6 +6,6 @@ export function buildMailUrl(subject: string, body = "") {
   return `mailto:${supportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
-export function openMail(subject: string, body?: string) {
-  Linking.openURL(buildMailUrl(subject, body)).catch(() => {});
+export function openMail(subject: string, body?: string): Promise<void> {
+  return Linking.openURL(buildMailUrl(subject, body));
 }

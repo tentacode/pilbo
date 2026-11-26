@@ -55,3 +55,8 @@ fastlane/build
 *.ipa
 *.dSYM.zip
 fastlane/metadata/android/*/changelogs/
+
+# Hermes source maps of the shipped builds (make symbolicate)
+source-maps/
+
+modules/*/android/build/

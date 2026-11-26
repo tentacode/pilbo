@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/design-system/components/Button/Button";
 import { Sheet } from "@/design-system/components/Sheet/Sheet";
 import type { Med } from "@/domain/med";
+import { addBreadcrumb } from "@/shared/error-log/utils/breadcrumbs";
 
 import { DuplicateMedDialog } from "./components/DuplicateMedDialog";
 import { MedAppearanceBlock } from "./components/MedAppearanceBlock";
@@ -50,6 +51,7 @@ export function MedScreen({ origin, onSaved }: MedScreenProps) {
   }
 
   function handleSave() {
+    addBreadcrumb("med-form:submit");
     if (validateMedDraft(draft) === "missingName") {
       setNameError(t("Indiquez le nom du médicament."));
       return;
@@ -62,13 +64,18 @@ export function MedScreen({ origin, onSaved }: MedScreenProps) {
     onSaved(result.med, !isEditing);
   }
 
+  function goBack() {
+    addBreadcrumb("med-form:back");
+    router.back();
+  }
+
   return (
     <Sheet
       title={isEditing ? t("Modifier le médicament") : t("Nouveau médicament")}
       leftAction={
         isFirstScreen
-          ? { label: t("Annuler"), onPress: () => router.back() }
-          : { label: t("Retour"), icon: "chevronLeft", onPress: () => router.back() }
+          ? { label: t("Annuler"), onPress: goBack }
+          : { label: t("Retour"), icon: "chevronLeft", onPress: goBack }
       }
       footer={
         <Button

@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { Linking } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { buildTestErrorLogEntry } from "@/shared/error-log/testHelpers";
+import { addErrorLogEntry, clearErrorLog } from "@/shared/error-log/utils/errorLogStorage";
 import { i18n } from "@/shared/i18n/i18n";
 import { renderInEnglish } from "@/shared/i18n/testHelpers";
 
@@ -19,6 +21,11 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 describe("ErrorScreen", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    clearErrorLog();
+  });
+
   it("shows the default texts", async () => {
     await render(<ErrorScreen />, { wrapper });
 
@@ -47,6 +54,23 @@ describe("ErrorScreen", () => {
     expect(openURL).toHaveBeenCalledWith(
       buildSupportMailUrl(i18n.getFixedT(null, "common"), "Disk full"),
     );
+  });
+
+  it("sends the error report when an error was recorded", async () => {
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    addErrorLogEntry(buildTestErrorLogEntry({ message: "Error: Button crashed" }));
+    await render(<ErrorScreen details="Button crashed" />, { wrapper });
+
+    const button = screen.getByRole("button", { name: "Envoyer un rapport" });
+    expect(screen.queryByRole("button", { name: "Contactez-nous" })).not.toBeOnTheScreen();
+    expect(button).toHaveProp(
+      "accessibilityHint",
+      "Ouvre un e-mail avec le rapport d’erreur, à relire avant l’envoi",
+    );
+    await fireEvent.press(button);
+
+    const url = openURL.mock.calls[0][0];
+    expect(decodeURIComponent(url)).toContain("Message: Error: Button crashed");
   });
 
   it("is translated in English", async () => {

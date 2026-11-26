@@ -14,6 +14,7 @@ import { useLanguage } from "@/shared/i18n/hooks/useLanguage";
 import { DiscardChangesDialog } from "@/features/pillbox/components/DiscardChangesDialog";
 import { IntakeTimeRow } from "@/features/pillbox/components/IntakeTimeRow";
 import { useModalClosing } from "@/features/pillbox/hooks/useModalClosing";
+import { addBreadcrumb } from "@/shared/error-log/utils/breadcrumbs";
 import { IntakeLogMedsField } from "./components/IntakeLogMedsField";
 import { IntakeLogStatusField } from "./components/IntakeLogStatusField";
 import { useIntakeLogEditing } from "./hooks/useIntakeLogEditing";
@@ -49,6 +50,7 @@ function IntakeLogEditForm({ intake, intakeLog, date, onSave }: IntakeLogEditFor
   const modalClosing = useModalClosing(isIntakeLogDraftDirty(draft, initialDraft));
 
   function handleSave() {
+    addBreadcrumb("intake-log:save");
     onSave(draft);
     modalClosing.close();
   }
@@ -56,7 +58,13 @@ function IntakeLogEditForm({ intake, intakeLog, date, onSave }: IntakeLogEditFor
   return (
     <Sheet
       title={t("Prise de {{time}}", { time: formatIntakeTime(intake.time) })}
-      leftAction={{ label: translateCommon("Annuler"), onPress: modalClosing.requestClose }}
+      leftAction={{
+        label: translateCommon("Annuler"),
+        onPress: () => {
+          addBreadcrumb("intake-log:cancel");
+          modalClosing.requestClose();
+        },
+      }}
       footer={<Button label={translateCommon("Enregistrer")} icon="check" onPress={handleSave} />}
     >
       <View style={styles.content}>

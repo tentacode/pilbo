@@ -3,8 +3,28 @@ default_platform(:ios)
 LOCALES = ["en-US", "fr-FR"].freeze
 EXTERNAL_GROUP = "Pilbo Externe".freeze
 
+SOURCE_MAPS_DIRECTORY = File.expand_path("../source-maps", __dir__).freeze
+APP_VERSION_PATTERN = /version: "(\d+\.\d+\.\d+)"/
+IOS_SOURCE_MAP_PATH = File.expand_path("build/main.jsbundle.map", __dir__).freeze
+ANDROID_SOURCE_MAP_PATH = File.expand_path("../android/app/build/generated/sourcemaps/react/release/index.android.bundle.map", __dir__).freeze
+
 def read_text(path)
   File.read(File.join(__dir__, path)).strip
+end
+
+def app_version
+  match = File.read(File.expand_path("../app.config.ts", __dir__)).match(APP_VERSION_PATTERN)
+  UI.user_error!("No version found in app.config.ts") if match.nil?
+  match[1]
+end
+
+# Kept to symbolicate the stacks of the error reports sent by testers (make symbolicate)
+def archive_source_map(source_path, platform, build_number)
+  UI.user_error!("Source map not found: #{source_path}") unless File.exist?(source_path)
+  FileUtils.mkdir_p(SOURCE_MAPS_DIRECTORY)
+  destination = File.join(SOURCE_MAPS_DIRECTORY, "#{platform}-#{app_version}-#{build_number}.map")
+  FileUtils.cp(source_path, destination)
+  UI.success("Source map archived: #{destination}")
 end
 
 platform :ios do
@@ -16,7 +36,11 @@ platform :ios do
       key_filepath: ENV.fetch("APP_STORE_CONNECT_KEY_PATH")
     )
 
-    build_number = latest_testflight_build_number(api_key: api_key, initial_build_number: 0) + 1
+    latest_build_number = latest_testflight_build_number(api_key: api_key, initial_build_number: 0)
+    requested_build_number = ENV.fetch("BUILD_NUMBER", "")
+    build_number = requested_build_number.empty? ? latest_build_number + 1 : requested_build_number.to_i
+    UI.user_error!("BUILD_NUMBER must be a positive integer, e.g. make testflight BUILD_NUMBER=10") unless requested_build_number.empty? || requested_build_number.match?(/\A[1-9]\d*\z/)
+    UI.user_error!("BUILD_NUMBER must be greater than the latest TestFlight build (#{latest_build_number})") if build_number <= latest_build_number
 
     # Bundler's environment breaks the `pod install` run by Expo
     Bundler.with_unbundled_env do
@@ -24,6 +48,8 @@ platform :ios do
     end
     UI.user_error!("pod install failed: ios/Pilbo.xcworkspace is missing") unless File.exist?(File.join(__dir__, "../ios/Pilbo.xcworkspace"))
 
+    FileUtils.mkdir_p(File.dirname(IOS_SOURCE_MAP_PATH))
+    FileUtils.rm_f(IOS_SOURCE_MAP_PATH)
     build_app(
       workspace: "ios/Pilbo.xcworkspace",
       scheme: "Pilbo",
@@ -31,12 +57,14 @@ platform :ios do
       export_method: "app-store",
       output_directory: "fastlane/build",
       xcargs: [
+        "SOURCEMAP_FILE=#{IOS_SOURCE_MAP_PATH}",
         "-allowProvisioningUpdates",
         "-authenticationKeyPath #{ENV.fetch('APP_STORE_CONNECT_KEY_PATH')}",
         "-authenticationKeyID #{ENV.fetch('APP_STORE_CONNECT_KEY_ID')}",
         "-authenticationKeyIssuerID #{ENV.fetch('APP_STORE_CONNECT_ISSUER_ID')}"
       ].join(" ")
     )
+    archive_source_map(IOS_SOURCE_MAP_PATH, "ios", build_number)
 
     feedback_email = read_text("beta_app_info/feedback_email.txt")
     app = Spaceship::ConnectAPI::App.find(CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier))
@@ -71,7 +99,9 @@ platform :android do
     end
     FileUtils.rm_rf(File.join(__dir__, "../android/build/generated/autolinking"))
 
+    FileUtils.rm_f(ANDROID_SOURCE_MAP_PATH)
     gradle(task: "bundle", build_type: "Release", project_dir: "android/")
+    archive_source_map(ANDROID_SOURCE_MAP_PATH, "android", build_number)
   end
 
   desc "Build Pilbo and send it to the Play Store closed test (TRACK=internal for the internal test)"
@@ -79,7 +109,11 @@ platform :android do
     track = ENV.fetch("TRACK", "").empty? ? "alpha" : ENV.fetch("TRACK")
     UI.user_error!("Unknown TRACK \"#{track}\", expected \"alpha\" (closed test) or \"internal\"") unless ANDROID_TRACKS.include?(track)
 
-    version_code = ANDROID_TRACKS.flat_map { |name| google_play_track_version_codes(track: name) }.max.to_i + 1
+    latest_version_code = ANDROID_TRACKS.flat_map { |name| google_play_track_version_codes(track: name) }.max.to_i
+    requested_version_code = ENV.fetch("BUILD_NUMBER", "")
+    UI.user_error!("BUILD_NUMBER must be a positive integer, e.g. make android-beta BUILD_NUMBER=10") unless requested_version_code.empty? || requested_version_code.match?(/\A[1-9]\d*\z/)
+    version_code = requested_version_code.empty? ? latest_version_code + 1 : requested_version_code.to_i
+    UI.user_error!("BUILD_NUMBER must be greater than the latest Play Store versionCode (#{latest_version_code})") if version_code <= latest_version_code
 
     LOCALES.each do |locale|
       release_notes = read_text("what_to_test/#{locale}.txt")

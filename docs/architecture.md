@@ -7,6 +7,8 @@
 app.config.ts           // config Expo, lit .env et APP_VARIANT (dev : « Pilbo Dev », seed + onboarding sauté au 1er lancement ; prod : « Pilbo »)
 assets/artwork/         // sources SVG générées de l'icône et du splash screen (make artwork)
 e2e/                    // tests end to end Maestro (YAML)
+modules/                // modules Expo locaux (natif), liés automatiquement (ex. crash-capture, voir docs/error_log.md)
+source-maps/            // source maps Hermes des builds envoyés (make symbolicate), non versionné
 src/
   app/                  // routes Expo Router uniquement
   config/               // configuration TypeScript de l'app
@@ -29,6 +31,7 @@ src/
   shared/               // transverse : navigation, intégrations tierces…
     database/           // SQLite : schéma, migrations, seed (voir docs/database.md)
     error-handling/     // écran d'erreur générique, ErrorBoundary global
+    error-log/          // journal d'erreurs local, fil d'actions, rapport par mail (voir docs/error_log.md)
     i18n/               // i18next : instance, traductions (locales/<langue>/<namespace>.json), formatage dates/heures
     storage/            // stockage sync (kv-store) partagé par les stores Zustand persistés
 website/                // site vitrine (accueil, bêta, assistance, confidentialité), généré par build.mjs depuis src/ (gabarits, textes FR/EN dans src/locales/) vers dist/ : anglais à la racine, français sous fr/, déployé sur GitHub Pages, aperçu local avec make preview-github-pages

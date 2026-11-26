@@ -8,6 +8,7 @@ import { Sheet } from "@/design-system/components/Sheet/Sheet";
 import { NOTIFICATION_SOUNDS, type NotificationSound } from "@/domain/sound";
 
 import { FormGroup } from "@/features/pillbox/components/FormGroup";
+import { addBreadcrumb } from "@/shared/error-log/utils/breadcrumbs";
 import { SoundOption } from "./components/SoundOption";
 import { useSoundPreview } from "./hooks/useSoundPreview";
 import { formatSoundName } from "./utils/formatters";
@@ -32,7 +33,16 @@ export function SoundPickerScreen({ title, initialSound, onConfirm }: SoundPicke
     <Sheet
       title={title}
       leftAction={{ label: t("Annuler"), onPress: () => router.back() }}
-      footer={<Button label={t("Valider")} icon="check" onPress={() => onConfirm(selectedSound)} />}
+      footer={
+        <Button
+          label={t("Valider")}
+          icon="check"
+          onPress={() => {
+            addBreadcrumb("sound-picker:validate");
+            onConfirm(selectedSound);
+          }}
+        />
+      }
     >
       <View accessibilityRole="radiogroup" accessibilityLabel={title}>
         <FormGroup>

@@ -148,7 +148,7 @@ L'interface de la Play Console change souvent : passer par les tâches du tablea
 
 - `make android-bundle BUILD_NUMBER=…` : construit l'AAB signé de « Pilbo » sans l'envoyer (`android/app/build/outputs/bundle/release/app-release.aab`), pour un envoi à la main dans la Play Console.
 - `make android-beta` : lane fastlane `android beta` (`fastlane/Fastfile`) :
-  - versionCode = plus grand versionCode du test fermé (`alpha`) et du test interne (`internal`), plus 1 ;
+  - versionCode = plus grand versionCode du test fermé (`alpha`) et du test interne (`internal`), plus 1, ou `BUILD_NUMBER=…` (plus grand que ce versionCode) ;
   - notes de version : `fastlane/what_to_test/<langue>.txt` (communes avec TestFlight, 500 caractères max) copiées dans `fastlane/metadata/android/<langue>/changelogs/<versionCode>.txt` (non versionné) ;
   - `prebuild --clean` en variante « Pilbo », puis AAB (`bundleRelease`), comme `make android-bundle` ;
   - envoi en test fermé avec la fiche de `fastlane/metadata/android/` (textes, icône, image de présentation, captures).

@@ -34,6 +34,8 @@ make android-beta
 ```
 
 - `make android-beta TRACK=internal` : test interne, sans revue, pour un essai rapide.
+- `make testflight BUILD_NUMBER=10` / `make android-beta BUILD_NUMBER=10` : choisir le numéro de build ou le versionCode (plus grand que le dernier envoyé), par défaut le dernier + 1.
+- Chaque envoi archive la source map du build dans `source-maps/<plateforme>-<version>-<build>.map` (non versionné) : vérifier qu'elle est là et la garder de côté, elle sert à lire les piles des rapports d'erreur (`make symbolicate`, voir `docs/error_log.md`).
 - Ensuite, avant un build « Pilbo Dev » : `make clean` (`android/` et `ios/` sont restés en variante « Pilbo »).
 
 ## 5. Après l'envoi

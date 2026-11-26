@@ -41,3 +41,8 @@ jest.mock("@expo/ui/swift-ui/modifiers", () => ({
 jest.mock("react-native-keyboard-controller", () =>
   jest.requireActual("react-native-keyboard-controller/jest"),
 );
+jest.mock("@/shared/error-log/utils/nativeCrashCapture", () => ({
+  getLastExitInfo: jest.fn(() => null),
+  clearLastExitInfo: jest.fn(),
+  simulateUnexpectedExit: jest.fn(),
+}));

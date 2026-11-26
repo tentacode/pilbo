@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { Sheet } from "@/design-system/components/Sheet/Sheet";
 import type { Med } from "@/domain/med";
+import { addBreadcrumb } from "@/shared/error-log/utils/breadcrumbs";
 
 import { AddMedRow } from "./components/AddMedRow";
 import { FormGroup } from "./components/FormGroup";
@@ -31,7 +32,13 @@ export function MedPickerScreen({
   return (
     <Sheet
       title={t("Ajouter un médicament")}
-      leftAction={{ label: t("Annuler"), onPress: () => router.back() }}
+      leftAction={{
+        label: t("Annuler"),
+        onPress: () => {
+          addBreadcrumb("med-picker:cancel");
+          router.back();
+        },
+      }}
     >
       <View style={styles.content}>
         <FormGroup>
@@ -51,7 +58,10 @@ export function MedPickerScreen({
                   hasTopBorder={index > 0}
                   actionLabel={rowActionLabel}
                   unavailableLabel={unavailableLabelOf(med)}
-                  onPress={() => onSelect(med)}
+                  onPress={() => {
+                    addBreadcrumb("med-picker:add");
+                    onSelect(med);
+                  }}
                 />
               ))}
             </FormGroup>

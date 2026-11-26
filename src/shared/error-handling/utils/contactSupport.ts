@@ -15,5 +15,5 @@ export function buildSupportMailUrl(t: TFunction<"common">, details?: string) {
 
 export function contactSupport(t: TFunction<"common">, details?: string) {
   const { subject, body } = buildSupportMailContent(t, details);
-  openMail(subject, body);
+  openMail(subject, body).catch(() => {});
 }

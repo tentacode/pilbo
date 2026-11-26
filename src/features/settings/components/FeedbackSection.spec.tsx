@@ -10,6 +10,11 @@ function openedMailSubject() {
   return decodeURIComponent(url.split("?subject=")[1].split("&body=")[0]);
 }
 
+function openedMailBody() {
+  const url = jest.mocked(Linking.openURL).mock.calls[0][0];
+  return decodeURIComponent(url.split("&body=")[1]);
+}
+
 describe("FeedbackSection", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -22,7 +27,7 @@ describe("FeedbackSection", () => {
     expect(screen.getByRole("header", { name: "Votre avis" })).toBeOnTheScreen();
   });
 
-  it("opens an e-mail to report a bug", async () => {
+  it("opens an e-mail with the error report to report a bug", async () => {
     await render(<FeedbackSection />);
 
     await fireEvent.press(screen.getByRole("button", { name: "J'ai trouvé un bug" }));
@@ -30,7 +35,8 @@ describe("FeedbackSection", () => {
     expect(Linking.openURL).toHaveBeenCalledWith(
       expect.stringMatching(/^mailto:pilbo@tentacode\.dev\?/),
     );
-    expect(openedMailSubject()).toBe("Pilbo : j'ai trouvé un bug");
+    expect(openedMailSubject()).toMatch(/^Rapport d'erreur Pilbo /);
+    expect(openedMailBody()).toContain("Rapport technique, sans donnée de santé");
   });
 
   it("opens an e-mail to suggest an idea", async () => {
@@ -55,6 +61,6 @@ describe("FeedbackSection", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "I found a bug" }));
 
-    expect(openedMailSubject()).toBe("Pilbo: I found a bug");
+    expect(openedMailSubject()).toMatch(/^Pilbo error report /);
   });
 });

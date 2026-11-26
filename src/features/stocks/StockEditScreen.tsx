@@ -17,6 +17,7 @@ import { SettingsSection } from "@/features/settings/components/SettingsSection"
 import { LOW_STOCK_DAYS, useSettingsStore } from "@/features/settings/store/settingsStore";
 import { useCurrentMinute } from "@/features/today/hooks/useCurrentMinute";
 import { useLanguage } from "@/shared/i18n/hooks/useLanguage";
+import { addBreadcrumb } from "@/shared/error-log/utils/breadcrumbs";
 import { BoxSizeInput } from "./components/BoxSizeInput";
 import { StockEditHeader } from "./components/StockEditHeader";
 import { StockSummaryCard } from "./components/StockSummaryCard";
@@ -88,6 +89,7 @@ function StockEditForm({ med, stock, intakes, intakeLogs }: StockEditFormProps) 
   }
 
   function handleSave() {
+    addBreadcrumb("stock-form:save");
     const stockToSave = toStock(draft);
     if (stockToSave === undefined) {
       setBoxSizeError(boxSizeErrorText);
@@ -107,7 +109,13 @@ function StockEditForm({ med, stock, intakes, intakeLogs }: StockEditFormProps) 
   return (
     <Sheet
       title={stock === undefined ? t("Ajouter un stock") : t("Modifier le stock")}
-      leftAction={{ label: t("Annuler"), onPress: modalClosing.requestClose }}
+      leftAction={{
+        label: t("Annuler"),
+        onPress: () => {
+          addBreadcrumb("stock-form:cancel");
+          modalClosing.requestClose();
+        },
+      }}
       footer={<Button label={t("Enregistrer")} icon="check" onPress={handleSave} />}
     >
       <View style={styles.content}>

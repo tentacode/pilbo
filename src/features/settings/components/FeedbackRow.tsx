@@ -1,21 +1,19 @@
 import { useTranslation } from "react-i18next";
 
-import { openMail } from "@/shared/mail/openMail";
-
 import { SettingsRow } from "./SettingsRow";
 
 type FeedbackRowProps = {
   label: string;
-  mailSubject: string;
+  onPress: () => void;
 };
 
-export function FeedbackRow({ label, mailSubject }: FeedbackRowProps) {
+export function FeedbackRow({ label, onPress }: FeedbackRowProps) {
   const { t } = useTranslation("settings");
   return (
     <SettingsRow
       label={label}
       hasChevron
-      onPress={() => openMail(mailSubject)}
+      onPress={onPress}
       accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityHint={t("Ouvre un e-mail à l’équipe Pilbo")}

@@ -12,6 +12,7 @@ import { useLowStockNotice } from "@/features/stocks/hooks/useLowStockNotice";
 import { useIntakeValidation } from "@/features/today/hooks/useIntakeValidation";
 import { useTodayData } from "@/features/today/hooks/useTodayData";
 import { openIntakeLogEditing } from "@/features/today/utils/openIntakeLogEditing";
+import { addBreadcrumb } from "@/shared/error-log/utils/breadcrumbs";
 import { OtherMedsSection } from "./OtherMedsSection";
 import { RemindersDisabledNotice } from "./RemindersDisabledNotice";
 import { styles } from "./TodayContent.styles";
@@ -31,7 +32,10 @@ export function TodayContent() {
   const { isGranted: remindersEnabled, request: enableReminders } = useNotificationPermission();
   const lowStockNotice = useLowStockNotice();
 
-  const handleTake = (intakeId: string) => validate(intakeId, "taken");
+  const handleTake = (intakeId: string) => {
+    addBreadcrumb("today:take-intake");
+    validate(intakeId, "taken");
+  };
   const handleNotTaken = (intakeId: string, status: NotTakenStatus) => validate(intakeId, status);
   const handleEdit = (intakeId: string) => openIntakeLogEditing(intakeId, toLocalDate(date));
 

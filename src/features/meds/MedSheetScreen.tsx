@@ -11,6 +11,7 @@ import type { Med } from "@/domain/med";
 
 import { StocksBelowZeroDialog } from "@/features/stocks/components/StocksBelowZeroDialog";
 import { useLanguage } from "@/shared/i18n/hooks/useLanguage";
+import { addBreadcrumb } from "@/shared/error-log/utils/breadcrumbs";
 import { ArchiveMedDialog } from "./components/ArchiveMedDialog";
 import { ArchiveRefusedDialog } from "./components/ArchiveRefusedDialog";
 import { MedIntakesSection } from "./components/MedIntakesSection";
@@ -134,7 +135,10 @@ function MedSheet({ now, med, intakes, stockStatus, takingSummary, refresh }: Me
       />
       <ArchiveMedDialog
         isVisible={archiving.isConfirmDialogVisible}
-        onArchive={archiving.confirm}
+        onArchive={() => {
+          addBreadcrumb("med:archive");
+          archiving.confirm();
+        }}
         onCancel={archiving.cancel}
       />
       <ArchiveRefusedDialog intakes={archiving.blockingIntakes} onClose={archiving.closeRefusal} />

@@ -21,6 +21,7 @@ import { formatPreviewLabel } from "./utils/formatters";
 import { type ColorCount, colorCountOf, randomPillDesign, withShape } from "./utils/pillDesign";
 import { styles } from "./AppearanceScreen.styles";
 import { formatIntakeTime } from "@/shared/i18n/formatters";
+import { addBreadcrumb } from "@/shared/error-log/utils/breadcrumbs";
 
 type AppearanceScreenProps = {
   initialDesign: PillDesign;
@@ -77,8 +78,23 @@ export function AppearanceScreen({
   return (
     <Sheet
       title={t("Apparence")}
-      leftAction={{ label: t("Annuler"), onPress: () => router.back() }}
-      footer={<Button label={t("Valider")} icon="check" onPress={() => onValidate(design)} />}
+      leftAction={{
+        label: t("Annuler"),
+        onPress: () => {
+          addBreadcrumb("appearance:cancel");
+          router.back();
+        },
+      }}
+      footer={
+        <Button
+          label={t("Valider")}
+          icon="check"
+          onPress={() => {
+            addBreadcrumb("appearance:validate");
+            onValidate(design);
+          }}
+        />
+      }
       scrollReference={scrollReference}
     >
       <View style={styles.content}>

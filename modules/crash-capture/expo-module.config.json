@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["CrashCaptureModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.crashcapture.CrashCaptureModule"]
+  }
+}

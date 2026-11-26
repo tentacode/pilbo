@@ -8,6 +8,7 @@ Pas encore fait : publication App Store (spec 25) et accès à la production du 
 
 - [ ] Suivre `docs/make_a_beta.md` jusqu'au bout : on publie un build déjà envoyé en bêta, jamais un nouveau build.
 - [ ] Le build a été utilisé quelques jours par les testeurs, sans bug bloquant.
+- [ ] Les source maps de ce build sont archivées (`source-maps/ios-<version>-<build>.map` et `source-maps/android-<version>-<build>.map`) : sans elles, les rapports d'erreur de la version publique ne pourront pas être symboliqués (`docs/error_log.md`).
 
 ## 2. Textes
 
