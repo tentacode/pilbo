@@ -14,7 +14,7 @@ name: Editing an intake of a previous day and of today
     centerElement: true
 - tapOn: "22:00, Pris à 22:05.*"
 - assertVisible: "Prise de 22:00"
-- tapOn: "Supprimer"
+- tapOn: "Effacer"
 - tapOn: "Enregistrer"
 - scrollUntilVisible:
     element:
@@ -42,7 +42,7 @@ name: Editing an intake of a previous day and of today
       text: "22:00, Pris.*"
     centerElement: true
 - tapOn: "22:00, Pris.*"
-- tapOn: "Supprimer"
+- tapOn: "Effacer"
 - tapOn: "Enregistrer"
 - scrollUntilVisible:
     element:

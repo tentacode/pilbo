@@ -216,4 +216,63 @@ describe("nextDueDates", () => {
       "2027-02-28",
     ]);
   });
+
+  it("lists 4 dates every 6 months", () => {
+    const recurrence: IntakeRecurrence = {
+      frequency: "monthly",
+      interval: 6,
+      startsOn: "2026-11-10",
+      days: [],
+    };
+
+    expect(nextDueDates(recurrence, new Date(2026, 10, 20), 4).map(toLocalDate)).toEqual([
+      "2027-05-10",
+      "2027-11-10",
+      "2028-05-10",
+      "2028-11-10",
+    ]);
+  });
+
+  it("lists 4 dates every 6 months from a past 31st", () => {
+    const recurrence: IntakeRecurrence = {
+      frequency: "monthly",
+      interval: 6,
+      startsOn: "2025-08-31",
+      days: [],
+    };
+
+    expect(nextDueDates(recurrence, new Date(2026, 10, 20), 4).map(toLocalDate)).toEqual([
+      "2027-02-28",
+      "2027-08-31",
+      "2028-02-29",
+      "2028-08-31",
+    ]);
+  });
+
+  it("lists 4 dates every 4 weeks", () => {
+    const recurrence: IntakeRecurrence = {
+      frequency: "weekly",
+      interval: 4,
+      startsOn: "2026-11-02",
+      days: ["monday"],
+    };
+
+    expect(nextDueDates(recurrence, new Date(2026, 10, 20), 4).map(toLocalDate)).toEqual([
+      "2026-11-30",
+      "2026-12-28",
+      "2027-01-25",
+      "2027-02-22",
+    ]);
+  });
+
+  it("stops searching when the recurrence has no date", () => {
+    const recurrence: IntakeRecurrence = {
+      frequency: "weekly",
+      interval: 4,
+      startsOn: "2026-11-02",
+      days: [],
+    };
+
+    expect(nextDueDates(recurrence, new Date(2026, 10, 20), 4)).toEqual([]);
+  });
 });

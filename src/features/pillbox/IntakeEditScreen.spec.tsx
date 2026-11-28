@@ -34,10 +34,14 @@ jest.mock("@/shared/database/database", () => ({
 jest.mock("@/features/notifications/rescheduleReminders", () => ({
   rescheduleReminders: jest.fn(() => Promise.resolve()),
 }));
-jest.mock("expo-router", () => ({
-  router: { push: jest.fn() },
-  useNavigation: () => mockNavigation,
-}));
+jest.mock("expo-router", () => {
+  const { useEffect } = jest.requireActual<typeof import("react")>("react");
+  return {
+    router: { push: jest.fn() },
+    useNavigation: () => mockNavigation,
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
+});
 jest.mock("expo-router/react-navigation", () => ({
   usePreventRemove: (
     isPrevented: boolean,
@@ -127,12 +131,21 @@ describe("IntakeEditScreen", () => {
       expect(router.push).toHaveBeenCalledWith("/intake/sound");
     });
 
-    it("opens the med picker", async () => {
+    it("opens the med picker when there are meds", async () => {
       await renderScreen();
 
       await fireEvent.press(screen.getByRole("button", { name: "Ajouter un médicament" }));
 
       expect(router.push).toHaveBeenCalledWith("/intake/med-picker");
+    });
+
+    it("opens the new med form directly when there is no med", async () => {
+      mockDatabase = createTestDatabase({ seed: false });
+      await renderScreen();
+
+      await fireEvent.press(screen.getByRole("button", { name: "Ajouter un médicament" }));
+
+      expect(router.push).toHaveBeenCalledWith("/intake/med");
     });
 
     it("refuses to save without med", async () => {

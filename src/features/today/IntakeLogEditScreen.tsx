@@ -7,7 +7,7 @@ import { Button } from "@/design-system/components/Button/Button";
 import { Sheet } from "@/design-system/components/Sheet/Sheet";
 import { Text } from "@/design-system/components/Text/Text";
 import type { Intake } from "@/domain/intake";
-import { fromLocalDate, type IntakeLog } from "@/domain/intakeLog";
+import { fromLocalDate, type IntakeLog, toLocalDate } from "@/domain/intakeLog";
 import { formatFullDate, formatIntakeTime } from "@/shared/i18n/formatters";
 import { useLanguage } from "@/shared/i18n/hooks/useLanguage";
 
@@ -74,6 +74,8 @@ function IntakeLogEditForm({ intake, intakeLog, date, onSave }: IntakeLogEditFor
         <IntakeLogMedsField medQuantities={intake.medQuantities} />
         <IntakeLogStatusField
           status={draft.status}
+          initialStatus={initialDraft.status}
+          isToday={date === toLocalDate(new Date())}
           onChange={(status) => setDraft((current) => ({ ...current, status }))}
         />
         {draft.status === "taken" ? (

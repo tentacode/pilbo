@@ -66,5 +66,8 @@ On peut modifier l'heure et le statut d'une prise « réalisée » dans l'écran
 ### Bouton « Supprimer » quand on veut éditer une prise réalisée
 
 - Modale « Prise de HH:MM » (ouverte depuis une prise validée de l'écran Aujourd'hui ou d'un jour passé), champ « Statut » : l'option « Supprimer » devient « Effacer ».
-- Quand « Effacer » est choisie, phrase d'aide sous le champ : « Ce que vous aviez noté sera effacé. La prise reste dans votre pilulier. »
+- Quand « Effacer » est choisie sur une prise qui avait un statut, phrase d'aide sous le champ :
+  - jour passé : « Ce que vous aviez noté sera effacé. La prise sera affichée comme non prise. »
+  - aujourd'hui : « Ce que vous aviez noté sera effacé. La prise pourra de nouveau être modifiée. »
+- On garde « Effacer » (et pas « Non prise ») sur un jour passé : une prise sans statut s'y affiche comme « Oubliée » (badge « Non prise », jour « Non pris » dans le calendrier), les deux options sembleraient identiques.
 - Pas de raccourci en appui long.

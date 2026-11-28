@@ -15,6 +15,7 @@ import { IntakeMedsField } from "./components/IntakeMedsField";
 import { IntakeSoundField } from "./components/IntakeSoundField";
 import { IntakeTimeRow } from "./components/IntakeTimeRow";
 import { ReminderIntervalField } from "./components/ReminderIntervalField";
+import { useAddMedHref } from "./hooks/useAddMedHref";
 import { useIntakeActions } from "./hooks/useIntakeActions";
 import { useIntakeDraft } from "./hooks/useIntakeDraft";
 import { useModalClosing } from "./hooks/useModalClosing";
@@ -36,6 +37,7 @@ export function IntakeEditScreen() {
   const [isDeleteDialogVisible, setIsDeleteDialogVisible] = useState(false);
   const savedIntakeId = initialDraft.intakeId;
   const language = useLanguage();
+  const addMedHref = useAddMedHref();
   const now = new Date();
   const nextIntakeDate = nextDueDate(recurrenceOf(draft), now, intakeDraft.isHandledToday);
 
@@ -96,7 +98,7 @@ export function IntakeEditScreen() {
           onEditMed={(medId) => router.push({ pathname: "/intake/med", params: { medId } })}
           onQuantityChange={intakeDraft.setQuantity}
           onRemove={intakeDraft.removeMed}
-          onAddMed={() => router.push("/intake/med-picker")}
+          onAddMed={() => router.push(addMedHref)}
         />
         {savedIntakeId === undefined ? null : (
           <View style={styles.deleteButton}>

@@ -4,7 +4,8 @@ import { addDays, fromLocalDate, toLocalDate } from "./intakeLog";
 const DAYS_PER_WEEK = 7;
 const MONTHS_PER_YEAR = 12;
 const MILLISECONDS_PER_DAY = 86_400_000;
-const SEARCH_LIMIT_DAYS = 400;
+const MAXIMUM_DAYS_PER_MONTH = 31;
+const MINIMUM_SEARCH_LIMIT_DAYS = 400;
 
 function calendarDayNumber(date: Date): number {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / MILLISECONDS_PER_DAY;
@@ -62,11 +63,27 @@ function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
+function periodDaysOf({ frequency, interval }: IntakeRecurrence): number {
+  switch (frequency) {
+    case "daily":
+      return DAYS_PER_WEEK;
+    case "weekly":
+      return DAYS_PER_WEEK * interval;
+    case "monthly":
+      return MAXIMUM_DAYS_PER_MONTH * interval;
+  }
+}
+
+function searchLimitDaysOf(recurrence: IntakeRecurrence, count: number): number {
+  return Math.max(MINIMUM_SEARCH_LIMIT_DAYS, periodDaysOf(recurrence) * (count + 1));
+}
+
 export function nextDueDates(recurrence: IntakeRecurrence, from: Date, count: number): Date[] {
   const dueDates: Date[] = [];
   const startsOn = fromLocalDate(recurrence.startsOn);
   let day = startOfDay(from < startsOn ? startsOn : from);
-  for (let index = 0; index < SEARCH_LIMIT_DAYS && dueDates.length < count; index++) {
+  const searchLimitDays = searchLimitDaysOf(recurrence, count);
+  for (let index = 0; index < searchLimitDays && dueDates.length < count; index++) {
     if (isIntakeDueOn(recurrence, day)) {
       dueDates.push(day);
     }

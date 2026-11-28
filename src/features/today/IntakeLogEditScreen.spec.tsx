@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
+import { AccessibilityInfo } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { fromLocalDate } from "@/domain/intakeLog";
+import { fromLocalDate, toLocalDate } from "@/domain/intakeLog";
 import { createTestDatabase } from "@/shared/database/testDatabase";
 import type { Database } from "@/shared/database/types";
 import { formatIntakeTime } from "@/shared/i18n/formatters";
@@ -14,6 +15,9 @@ import { insertIntakeLog } from "./queries/insertIntakeLog";
 import { IntakeLogEditScreen } from "./IntakeLogEditScreen";
 
 const LOCAL_DATE = "2026-10-14";
+const CLEAR_HELP = "Ce que vous aviez noté sera effacé. La prise sera affichée comme non prise.";
+const TODAY_CLEAR_HELP =
+  "Ce que vous aviez noté sera effacé. La prise pourra de nouveau être modifiée.";
 
 let mockDatabase: Database;
 let mockSearchParams: { intakeId?: string; date?: string } = {};
@@ -45,13 +49,13 @@ function wrapper({ children }: { children: ReactNode }) {
   return <SafeAreaProvider initialMetrics={safeAreaMetrics}>{children}</SafeAreaProvider>;
 }
 
-function firstIntake() {
-  return getIntakesOfDay(mockDatabase, fromLocalDate(LOCAL_DATE))[0];
+function firstIntake(date = LOCAL_DATE) {
+  return getIntakesOfDay(mockDatabase, fromLocalDate(date))[0];
 }
 
-async function renderScreen() {
-  const intake = firstIntake();
-  mockSearchParams = { intakeId: intake.id, date: LOCAL_DATE };
+async function renderScreen(date = LOCAL_DATE) {
+  const intake = firstIntake(date);
+  mockSearchParams = { intakeId: intake.id, date };
   await render(<IntakeLogEditScreen />, { wrapper });
   return intake;
 }
@@ -62,6 +66,7 @@ function timeAt(hour: number, minute: number): Date {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(() => {});
   mockDatabase = createTestDatabase();
 });
 
@@ -73,7 +78,8 @@ describe("IntakeLogEditScreen", () => {
       screen.getByRole("header", { name: `Prise de ${formatIntakeTime(intake.time)}` }),
     ).toBeOnTheScreen();
     expect(screen.getByText("Mercredi 14 octobre")).toBeOnTheScreen();
-    expect(screen.getByRole("radio", { name: "Supprimer" })).toBeSelected();
+    expect(screen.getByRole("radio", { name: "Effacer" })).toBeSelected();
+    expect(screen.queryByText(CLEAR_HELP)).not.toBeOnTheScreen();
     expect(screen.queryByTestId("date-picker")).not.toBeOnTheScreen();
   });
 
@@ -113,10 +119,35 @@ describe("IntakeLogEditScreen", () => {
       accessibilityLabel: `Heure de prise : ${formatIntakeTime({ hour: 9, minute: 25 })}`,
     });
 
-    await fireEvent.press(screen.getByRole("radio", { name: "Supprimer" }));
+    expect(screen.queryByText(CLEAR_HELP)).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("radio", { name: "Effacer" }));
+    expect(screen.getByText(CLEAR_HELP)).toBeOnTheScreen();
+    expect(AccessibilityInfo.announceForAccessibilityWithOptions).toHaveBeenCalledWith(CLEAR_HELP, {
+      queue: true,
+    });
+    await fireEvent.press(screen.getByRole("radio", { name: "Prise" }));
+    expect(screen.queryByText(CLEAR_HELP)).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("radio", { name: "Effacer" }));
     await fireEvent.press(screen.getByRole("button", { name: "Enregistrer" }));
 
     expect(getIntakeLogsOfDay(mockDatabase, LOCAL_DATE)).toEqual([]);
+  });
+
+  it("explains that a cleared intake of today can be changed again", async () => {
+    const today = toLocalDate(new Date());
+    const intake = firstIntake(today);
+    insertIntakeLog(mockDatabase, {
+      intakeId: intake.id,
+      status: "skipped",
+      expectedIntakeAt: `${today}T08:00`,
+      createdAt: `${today}T08:05`,
+    });
+    await renderScreen(today);
+
+    await fireEvent.press(screen.getByRole("radio", { name: "Effacer" }));
+
+    expect(screen.getByText(TODAY_CLEAR_HELP)).toBeOnTheScreen();
+    expect(screen.queryByText(CLEAR_HELP)).not.toBeOnTheScreen();
   });
 
   it("closes without saving", async () => {
