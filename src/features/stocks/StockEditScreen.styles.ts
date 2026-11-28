@@ -6,6 +6,9 @@ export const styles = StyleSheet.create({
   content: {
     gap: spacing.extraLarge,
   },
+  box: {
+    gap: spacing.medium,
+  },
   error: {
     marginHorizontal: spacing.extraSmall,
     marginTop: spacing.small,

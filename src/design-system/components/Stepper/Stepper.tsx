@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { type AccessibilityActionEvent, Pressable, TextInput, View } from "react-native";
+import {
+  type AccessibilityActionEvent,
+  Pressable,
+  type StyleProp,
+  TextInput,
+  type TextStyle,
+  View,
+} from "react-native";
 
 import { playPressHaptic } from "../../utils/playPressHaptic";
 import { Icon } from "../Icon/Icon";
@@ -106,9 +113,19 @@ type StepperInputProps = {
   max: number;
   label: string;
   onChange: (value: number) => void;
+  maxFontSizeMultiplier?: number;
+  style?: StyleProp<TextStyle>;
 };
 
-function StepperInput({ value, min, max, label, onChange }: StepperInputProps) {
+export function StepperInput({
+  value,
+  min,
+  max,
+  label,
+  onChange,
+  maxFontSizeMultiplier,
+  style,
+}: StepperInputProps) {
   const styles = useStyles();
   const [editingText, setEditingText] = useState<string | null>(null);
 
@@ -131,7 +148,8 @@ function StepperInput({ value, min, max, label, onChange }: StepperInputProps) {
       onFocus={() => setEditingText(String(value))}
       onChangeText={handleChangeText}
       onBlur={() => setEditingText(null)}
-      style={styles.input}
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
+      style={[styles.input, style]}
     />
   );
 }
@@ -143,7 +161,7 @@ type StepperButtonProps = {
   onPress: () => void;
 };
 
-function StepperButton({ icon, label, isDisabled = false, onPress }: StepperButtonProps) {
+export function StepperButton({ icon, label, isDisabled = false, onPress }: StepperButtonProps) {
   const styles = useStyles();
   return (
     <Pressable

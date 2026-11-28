@@ -11,17 +11,14 @@ export const useStyles = createThemedStyles((themeColors) => ({
   lowCard: {
     backgroundColor: themeColors.alertBackground,
   },
-  top: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: spacing.medium,
-  },
-  quantity: {
-    flexDirection: "row",
-    alignItems: "baseline",
+  status: {
+    alignItems: "center",
     gap: spacing.small,
-    flexShrink: 1,
+  },
+  statusLabel: {
+    alignSelf: "center",
+  },
+  coverage: {
+    textAlign: "center",
   },
 }));

@@ -8,7 +8,7 @@ import { Sheet } from "@/design-system/components/Sheet/Sheet";
 import { Stepper } from "@/design-system/components/Stepper/Stepper";
 import { Text } from "@/design-system/components/Text/Text";
 import { formatMedLabel, type Med } from "@/domain/med";
-import { BOX_SIZE, type Stock, STOCK_QUANTITY } from "@/domain/stock";
+import { BOX_SIZE, type Stock } from "@/domain/stock";
 
 import { DiscardChangesDialog } from "@/features/pillbox/components/DiscardChangesDialog";
 import { useModalClosing } from "@/features/pillbox/hooks/useModalClosing";
@@ -123,78 +123,67 @@ function StockEditForm({ med, stock, intakes, intakeLogs }: StockEditFormProps) 
           med={med}
           {...formatMedSchedule(t, translatePillbox, language, med, intakes)}
         />
-        <StockSummaryCard quantity={draft.quantity} forecast={forecast} />
-        <Button
-          label={
-            boxSize === undefined
-              ? t("Ajouter une boîte")
-              : t("Ajouter une boîte de {{boxSize}}", { boxSize })
-          }
-          variant="secondary"
-          size="large"
-          icon="plus"
-          isDisabled={boxSize === undefined}
-          onPress={() => setDraft(addBox)}
+        <StockSummaryCard
+          quantity={draft.quantity}
+          forecast={forecast}
+          onQuantityChange={(quantity) => update({ quantity })}
         />
-        <SettingsSection title={t("Corriger le nombre")}>
-          <SettingsRow label={t("Comprimés restants")}>
-            <Stepper
-              value={draft.quantity}
-              min={STOCK_QUANTITY.minimum}
-              max={STOCK_QUANTITY.maximum}
-              onChange={(quantity) => update({ quantity })}
-              isEditable
-              labels={{
-                value: t("Comprimés restants"),
-                decrement: t("Un comprimé de moins"),
-                increment: t("Un comprimé de plus"),
-              }}
-            />
-          </SettingsRow>
-        </SettingsSection>
-        <View>
-          <SettingsSection
-            title={hasThreshold ? t("Stock bas") : t("Boîte")}
-            help={
-              hasThreshold
-                ? formatThresholdHelp(
-                    t,
-                    countConsumedPills(med.id, draft.lowStockDays, intakes, intakeLogs, now),
-                    draft.lowStockDays,
-                  )
-                : undefined
-            }
-          >
-            {hasThreshold ? (
-              <SettingsRow label={t("Me prévenir à")}>
-                <Stepper
-                  value={draft.lowStockDays}
-                  min={LOW_STOCK_DAYS.minimum}
-                  max={LOW_STOCK_DAYS.maximum}
-                  onChange={(lowStockDays) => update({ lowStockDays })}
-                  formatValue={(days) => formatDayCount(t, days)}
-                  labels={{
-                    value: t("Me prévenir à"),
-                    decrement: t("Un jour de moins"),
-                    increment: t("Un jour de plus"),
-                  }}
+        <View style={styles.box}>
+          <Button
+            label={t("Ajouter une boîte")}
+            variant="secondary"
+            size="large"
+            icon="plus"
+            isDisabled={boxSize === undefined}
+            onPress={() => setDraft(addBox)}
+          />
+          <View>
+            <SettingsSection>
+              <SettingsRow label={t("Taille d’une boîte")}>
+                <BoxSizeInput
+                  value={draft.boxSizeText}
+                  error={boxSizeError}
+                  onChange={handleBoxSizeChange}
                 />
               </SettingsRow>
-            ) : null}
-            <SettingsRow label={t("Taille d’une boîte")}>
-              <BoxSizeInput
-                value={draft.boxSizeText}
-                error={boxSizeError}
-                onChange={handleBoxSizeChange}
+            </SettingsSection>
+            {boxSizeError === undefined ? null : (
+              <Text
+                variant="smallBold"
+                tone="alert"
+                accessibilityElementsHidden
+                style={styles.error}
+              >
+                {boxSizeError}
+              </Text>
+            )}
+          </View>
+        </View>
+        {hasThreshold ? (
+          <SettingsSection
+            title={t("Stock bas")}
+            help={formatThresholdHelp(
+              t,
+              countConsumedPills(med.id, draft.lowStockDays, intakes, intakeLogs, now),
+              draft.lowStockDays,
+            )}
+          >
+            <SettingsRow label={t("Me prévenir à")}>
+              <Stepper
+                value={draft.lowStockDays}
+                min={LOW_STOCK_DAYS.minimum}
+                max={LOW_STOCK_DAYS.maximum}
+                onChange={(lowStockDays) => update({ lowStockDays })}
+                formatValue={(days) => formatDayCount(t, days)}
+                labels={{
+                  value: t("Me prévenir à"),
+                  decrement: t("Un jour de moins"),
+                  increment: t("Un jour de plus"),
+                }}
               />
             </SettingsRow>
           </SettingsSection>
-          {boxSizeError === undefined ? null : (
-            <Text variant="smallBold" tone="alert" accessibilityElementsHidden style={styles.error}>
-              {boxSizeError}
-            </Text>
-          )}
-        </View>
+        ) : null}
         {stock === undefined ? null : (
           <View style={styles.stopButton}>
             <Button

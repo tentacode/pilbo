@@ -88,7 +88,8 @@ describe("StockEditScreen", () => {
     expect(screen.getByRole("header", { name: "Ajouter un stock" })).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Mélatonine 1 mg" })).toBeOnTheScreen();
     expect(screen.getByText("2 prises")).toBeOnTheScreen();
-    expect(screen.getByLabelText("0 comprimé, Stock vide, 0 jour, à renouveler")).toBeOnTheScreen();
+    expect(quantityInput()).toHaveDisplayValue("0");
+    expect(screen.getByLabelText("Stock vide, 0 jour, à renouveler")).toBeOnTheScreen();
     expect(screen.getByText("10 jours")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Ne plus suivre le stock" })).toBeNull();
 
@@ -104,22 +105,20 @@ describe("StockEditScreen", () => {
     expect(rescheduleReminders).toHaveBeenCalledTimes(1);
   });
 
-  it("updates an existing stock with the steppers and a new box", async () => {
+  it("updates an existing stock with the card buttons, a new box and the threshold", async () => {
     const medId = await renderFor("Magnésium", "300 mg");
 
     expect(screen.getByRole("header", { name: "Modifier le stock" })).toBeOnTheScreen();
-    expect(
-      screen.getByLabelText("18 comprimés, Stock bas, 4 jours, jusqu’au 22 octobre"),
-    ).toBeOnTheScreen();
+    expect(quantityInput()).toHaveDisplayValue("18");
+    expect(screen.getByLabelText("Stock bas, 4 jours, jusqu’au 22 octobre")).toBeOnTheScreen();
     expect(screen.getByText("Soit 28 comprimés pour les 7 prochains jours.")).toBeOnTheScreen();
 
     await press("Un comprimé de plus");
-    await press("Ajouter une boîte de 100");
+    await press("Ajouter une boîte");
     await press("Un jour de plus");
 
-    expect(
-      screen.getByLabelText("119 comprimés, Suffisant, 29 jours, jusqu’au 16 novembre"),
-    ).toBeOnTheScreen();
+    expect(quantityInput()).toHaveDisplayValue("119");
+    expect(screen.getByLabelText("Suffisant, 29 jours, jusqu’au 16 novembre")).toBeOnTheScreen();
     expect(screen.getByText("Soit 32 comprimés pour les 8 prochains jours.")).toBeOnTheScreen();
 
     await press("Enregistrer");
@@ -130,6 +129,19 @@ describe("StockEditScreen", () => {
       boxSize: 100,
       lowStockDays: 8,
     });
+  });
+
+  it("shows the box size under the add box button, without the old correction section", async () => {
+    await renderFor("Magnésium", "300 mg");
+
+    expect(screen.queryByText("Corriger le nombre")).toBeNull();
+    expect(screen.queryByRole("header", { name: "Boîte" })).toBeNull();
+    expect(screen.getByRole("header", { name: "Stock bas" })).toBeOnTheScreen();
+
+    await fireEvent.changeText(screen.getByLabelText("Taille d’une boîte, en comprimés"), "30");
+    await press("Ajouter une boîte");
+
+    expect(quantityInput()).toHaveDisplayValue("48");
   });
 
   it("types the remaining pills between 0 and 9999", async () => {
@@ -189,7 +201,8 @@ describe("StockEditScreen", () => {
   it("hides the threshold for a med without schedule", async () => {
     await renderFor("Paracétamol", "500 mg");
 
-    expect(screen.getByLabelText("15 comprimés, Aucune prise prévue")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Aucune prise prévue")).toBeOnTheScreen();
+    expect(screen.queryByRole("header", { name: "Stock bas" })).toBeNull();
     expect(screen.queryByRole("adjustable", { name: "Me prévenir à" })).toBeNull();
     expect(screen.getByLabelText("Taille d’une boîte, en comprimés")).toBeOnTheScreen();
   });
@@ -249,7 +262,9 @@ describe("StockEditScreen", () => {
 
     expect(screen.getByRole("header", { name: "Add a stock" })).toBeOnTheScreen();
     expect(screen.getByText("2 intakes")).toBeOnTheScreen();
-    expect(screen.getByLabelText("0 pills, Out of stock, 0 days, time to renew")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Out of stock, 0 days, time to renew")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Add a box" })).toBeOnTheScreen();
+    expect(screen.getByLabelText("Pills left")).toBeOnTheScreen();
     expect(screen.getByText("10 days")).toBeOnTheScreen();
   });
 });

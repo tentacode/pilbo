@@ -336,4 +336,5 @@ export const maximumFontScale = {
   title: 1.1,
   tabLabel: 1.5,
   calendarGrid: 1.6,
+  stockQuantity: 1.2,
 } as const;
