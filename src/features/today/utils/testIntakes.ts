@@ -9,6 +9,9 @@ export function createIntake(hour: number, minute: number): Intake {
     frequency: "daily",
     interval: 1,
     startsOn: "2026-01-01",
+    endsOn: null,
+    cycleOnDays: null,
+    cycleOffDays: null,
     reminderIntervalMinutes: 10,
     sound: "beep",
     medQuantities: [

@@ -3,7 +3,7 @@ import { type IntakeLog, toLocalDate } from "@/domain/intakeLog";
 import type { MedStock } from "@/domain/stock";
 import type { Database } from "@/shared/database/types";
 
-import { getAllIntakes } from "@/features/pillbox/queries/getAllIntakes";
+import { getOngoingIntakes } from "@/features/pillbox/queries/getOngoingIntakes";
 import { getIntakeLogsOfDay } from "@/features/today/queries/getIntakeLogsOfDay";
 import { getAllStocks } from "./getAllStocks";
 
@@ -19,7 +19,7 @@ export function getStocksData(database: Database, date: Date): StocksStoredData 
   return {
     localDate,
     medStocks: getAllStocks(database),
-    intakes: getAllIntakes(database),
+    intakes: getOngoingIntakes(database, date),
     intakeLogs: getIntakeLogsOfDay(database, localDate),
   };
 }

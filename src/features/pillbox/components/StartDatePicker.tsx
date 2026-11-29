@@ -7,27 +7,36 @@ import { toCalendarWeeks } from "@/features/calendar/utils/monthGrid";
 import { monthOf } from "@/features/calendar/utils/months";
 import {
   canShowPreviousStartMonth,
+  initialPickerDate,
   startDateDaysOf,
 } from "@/features/pillbox/utils/startDatePicker";
 import { StartDateCell } from "./StartDateCell";
 import { useStyles } from "./StartDatePicker.styles";
 
 type StartDatePickerProps = {
-  startsOn: string;
+  selectedDate: string | null;
   today: string;
-  onChange: (startsOn: string) => void;
+  minimumDate?: string;
+  onChange: (localDate: string) => void;
 };
 
-export function StartDatePicker({ startsOn, today, onChange }: StartDatePickerProps) {
+export function StartDatePicker({
+  selectedDate,
+  today,
+  minimumDate = today,
+  onChange,
+}: StartDatePickerProps) {
   const styles = useStyles();
-  const [month, setMonth] = useState(() => monthOf(startsOn < today ? today : startsOn));
-  const weeks = toCalendarWeeks(startDateDaysOf(month, startsOn, today));
+  const [month, setMonth] = useState(() =>
+    monthOf(initialPickerDate(selectedDate, today, minimumDate)),
+  );
+  const weeks = toCalendarWeeks(startDateDaysOf(month, selectedDate, today, minimumDate));
 
   return (
     <View style={styles.picker}>
       <CalendarMonthHeader
         month={month}
-        canShowPreviousMonth={canShowPreviousStartMonth(month, startsOn, today)}
+        canShowPreviousMonth={canShowPreviousStartMonth(month, selectedDate, minimumDate)}
         canShowNextMonth
         onShowMonth={setMonth}
       />

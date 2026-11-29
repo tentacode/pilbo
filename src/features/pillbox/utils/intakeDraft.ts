@@ -1,4 +1,6 @@
 import {
+  DEFAULT_CYCLE_OFF_DAYS,
+  DEFAULT_CYCLE_ON_DAYS,
   DEFAULT_MONTHLY_INTERVAL,
   DEFAULT_WEEKLY_INTERVAL,
   type Intake,
@@ -13,12 +15,12 @@ import type { NotificationSound } from "@/domain/sound";
 
 import type { IntakeToSave } from "@/features/pillbox/queries/saveIntake";
 
-export type DayMode = "everyDay" | "custom";
+export type Rhythm = "everyDay" | "someDays" | "weekly" | "monthly" | "cycle";
 
 export type IntakeDraft = IntakeRecurrence & {
   intakeId?: string;
   time: Intake["time"];
-  dayMode: DayMode;
+  rhythm: Rhythm;
   reminderIntervalMinutes: number;
   sound: NotificationSound;
   medQuantities: MedQuantity[];
@@ -27,7 +29,28 @@ export type IntakeDraft = IntakeRecurrence & {
 const NEW_INTAKE_TIME = { hour: 8, minute: 0 };
 
 function everyDayRecurrence(startsOn: string): IntakeRecurrence {
-  return { frequency: "daily", interval: 1, startsOn, days: [...WEEKDAYS] };
+  return {
+    frequency: "daily",
+    interval: 1,
+    startsOn,
+    endsOn: null,
+    cycleOnDays: null,
+    cycleOffDays: null,
+    days: [...WEEKDAYS],
+  };
+}
+
+export function rhythmOf(recurrence: IntakeRecurrence): Rhythm {
+  switch (recurrence.frequency) {
+    case "daily":
+      return isEveryDay(recurrence) ? "everyDay" : "someDays";
+    case "weekly":
+      return "weekly";
+    case "monthly":
+      return "monthly";
+    case "cycle":
+      return "cycle";
+  }
 }
 
 export function createIntakeDraft(
@@ -39,7 +62,7 @@ export function createIntakeDraft(
   if (intake === undefined) {
     return {
       time: NEW_INTAKE_TIME,
-      dayMode: "everyDay",
+      rhythm: "everyDay",
       ...everyDayRecurrence(today),
       reminderIntervalMinutes: defaultReminderIntervalMinutes,
       sound: defaultReminderSound,
@@ -49,10 +72,13 @@ export function createIntakeDraft(
   return {
     intakeId: intake.id,
     time: intake.time,
-    dayMode: isEveryDay(intake) ? "everyDay" : "custom",
+    rhythm: rhythmOf(intake),
     frequency: intake.frequency,
     interval: intake.interval,
     startsOn: intake.startsOn,
+    endsOn: intake.endsOn,
+    cycleOnDays: intake.cycleOnDays,
+    cycleOffDays: intake.cycleOffDays,
     days: intake.days,
     reminderIntervalMinutes: intake.reminderIntervalMinutes,
     sound: intake.sound,
@@ -64,36 +90,55 @@ function earliestDate(first: string, second: string): string {
   return first < second ? first : second;
 }
 
-export function withDayMode(
-  draft: IntakeDraft,
-  dayMode: DayMode,
-  initialStartsOn: string,
-  today: string,
-): Partial<IntakeDraft> {
-  if (dayMode === draft.dayMode) {
-    return {};
+function frequencyOf(rhythm: Rhythm): IntakeFrequency {
+  switch (rhythm) {
+    case "everyDay":
+    case "someDays":
+      return "daily";
+    case "weekly":
+      return "weekly";
+    case "monthly":
+      return "monthly";
+    case "cycle":
+      return "cycle";
   }
-  return { dayMode, ...everyDayRecurrence(earliestDate(initialStartsOn, today)) };
 }
 
-export function withFrequency(
-  { days }: IntakeDraft,
-  frequency: IntakeFrequency,
+function intervalOf(frequency: IntakeFrequency): number {
+  switch (frequency) {
+    case "weekly":
+      return DEFAULT_WEEKLY_INTERVAL;
+    case "monthly":
+      return DEFAULT_MONTHLY_INTERVAL;
+    default:
+      return 1;
+  }
+}
+
+export function withRhythm(
+  draft: IntakeDraft,
+  rhythm: Rhythm,
   initialStartsOn: string,
   today: string,
 ): Partial<IntakeDraft> {
-  const interval =
-    frequency === "weekly"
-      ? DEFAULT_WEEKLY_INTERVAL
-      : frequency === "monthly"
-        ? DEFAULT_MONTHLY_INTERVAL
-        : 1;
-  const hasNoDay = frequency !== "monthly" && days.length === 0;
+  if (rhythm === draft.rhythm) {
+    return {};
+  }
+  const dailyStartsOn = earliestDate(initialStartsOn, today);
+  if (rhythm === "everyDay") {
+    return { rhythm, ...everyDayRecurrence(dailyStartsOn), endsOn: draft.endsOn };
+  }
+  const frequency = frequencyOf(rhythm);
+  const isCycle = frequency === "cycle";
+  const hasNoDay = (frequency === "daily" || frequency === "weekly") && draft.days.length === 0;
   return {
+    rhythm,
     frequency,
-    interval,
+    interval: intervalOf(frequency),
+    cycleOnDays: isCycle ? (draft.cycleOnDays ?? DEFAULT_CYCLE_ON_DAYS) : null,
+    cycleOffDays: isCycle ? (draft.cycleOffDays ?? DEFAULT_CYCLE_OFF_DAYS) : null,
     ...(hasNoDay ? { days: [...WEEKDAYS] } : {}),
-    ...(frequency === "daily" ? { startsOn: earliestDate(initialStartsOn, today) } : {}),
+    ...(frequency === "daily" ? { startsOn: dailyStartsOn } : {}),
   };
 }
 
@@ -101,9 +146,23 @@ export function recurrenceOf({
   frequency,
   interval,
   startsOn,
+  endsOn,
+  cycleOnDays,
+  cycleOffDays,
   days,
 }: IntakeDraft): IntakeRecurrence {
-  return { frequency, interval, startsOn, days };
+  return { frequency, interval, startsOn, endsOn, cycleOnDays, cycleOffDays, days };
+}
+
+export function previewIntakeOf(draft: IntakeDraft): Intake {
+  return {
+    id: draft.intakeId ?? "preview",
+    time: draft.time,
+    ...recurrenceOf(draft),
+    reminderIntervalMinutes: draft.reminderIntervalMinutes,
+    sound: draft.sound,
+    medQuantities: draft.medQuantities,
+  };
 }
 
 export function toggleDay(days: Weekday[], day: Weekday): Weekday[] {

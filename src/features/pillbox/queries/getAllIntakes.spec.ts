@@ -52,6 +52,9 @@ describe("getAllIntakes", () => {
         reminderIntervalMinutes: 5,
         createdOn: "2026-10-01",
         startsOn: "2026-10-01",
+        endsOn: null,
+        cycleOnDays: null,
+        cycleOffDays: null,
       })
       .run();
 
@@ -63,6 +66,9 @@ describe("getAllIntakes", () => {
         frequency: "daily",
         interval: 1,
         startsOn: "2026-10-01",
+        endsOn: null,
+        cycleOnDays: null,
+        cycleOffDays: null,
         reminderIntervalMinutes: 5,
         sound: "beep",
         medQuantities: [],
@@ -81,6 +87,9 @@ describe("getAllIntakes", () => {
         frequency: "weekly",
         interval: 3,
         startsOn: "2026-11-03",
+        endsOn: null,
+        cycleOnDays: null,
+        cycleOffDays: null,
         reminderIntervalMinutes: 5,
         createdOn: "2026-10-01",
       })
@@ -92,6 +101,9 @@ describe("getAllIntakes", () => {
         frequency: "weekly",
         interval: 3,
         startsOn: "2026-11-03",
+        endsOn: null,
+        cycleOnDays: null,
+        cycleOffDays: null,
       }),
     );
   });
@@ -121,6 +133,9 @@ describe("getAllIntakes", () => {
         sound: "removed_sound" as NotificationSound,
         createdOn: "2026-10-01",
         startsOn: "2026-10-01",
+        endsOn: null,
+        cycleOnDays: null,
+        cycleOffDays: null,
       })
       .run();
 
@@ -139,6 +154,9 @@ describe("getAllIntakes", () => {
         isArchived: true,
         createdOn: "2026-10-01",
         startsOn: "2026-10-01",
+        endsOn: null,
+        cycleOnDays: null,
+        cycleOffDays: null,
         archivedOn: "2026-10-20",
       })
       .run();

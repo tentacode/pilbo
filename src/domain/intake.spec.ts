@@ -27,6 +27,9 @@ describe("sortIntakeMeds", () => {
       frequency: "daily",
       interval: 1,
       startsOn: "2026-10-01",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       reminderIntervalMinutes: 10,
       sound: "beep",
       medQuantities: [
@@ -63,6 +66,9 @@ describe("isEveryDay", () => {
       frequency: "daily" as const,
       interval: 1,
       startsOn: "2026-11-02",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       days: [...WEEKDAYS],
     };
 

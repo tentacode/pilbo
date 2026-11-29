@@ -22,3 +22,13 @@ name: Pillbox lists the intakes
 - scrollUntilVisible:
     element:
       text: "22:00.*Fer 80 mg, quantité 1. Mélatonine 1 mg, quantité 1. Vitamine D 1000 UI, quantité 1"
+- scrollUntilVisible:
+    element:
+      text: "07:30\\. 21 jours de prise, puis 7 jours de pause\\. Prochaine.*Fer 80 mg, quantité 1"
+    direction: UP
+- scrollUntilVisible:
+    element:
+      text: "Terminées"
+- scrollUntilVisible:
+    element:
+      text: "13:00\\. Tous les jours.*Jusqu'au.*Paracétamol 500 mg, quantité 2"

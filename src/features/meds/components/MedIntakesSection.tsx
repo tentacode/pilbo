@@ -5,6 +5,7 @@ import { Icon } from "@/design-system/components/Icon/Icon";
 import { Text } from "@/design-system/components/Text/Text";
 import { useThemeColors } from "@/design-system/hooks/useThemeColors";
 import type { Intake } from "@/domain/intake";
+import { isIntakeEnded } from "@/domain/recurrence";
 
 import { formatMedIntakeDetails } from "@/features/meds/utils/formatters";
 import { formatRecurrence } from "@/features/pillbox/utils/recurrenceFormatters";
@@ -16,10 +17,11 @@ import { useStyles } from "./MedIntakesSection.styles";
 type MedIntakesSectionProps = {
   medId: string;
   intakes: Intake[];
+  today: Date;
   onOpenIntake: (intakeId: string) => void;
 };
 
-export function MedIntakesSection({ medId, intakes, onOpenIntake }: MedIntakesSectionProps) {
+export function MedIntakesSection({ medId, intakes, today, onOpenIntake }: MedIntakesSectionProps) {
   const styles = useStyles();
   const themeColors = useThemeColors();
   const { t } = useTranslation("meds");
@@ -33,7 +35,12 @@ export function MedIntakesSection({ medId, intakes, onOpenIntake }: MedIntakesSe
       {intakes.map((intake) => {
         const days = formatRecurrence(translatePillbox, language, intake);
         const time = formatIntakeTime(intake.time);
-        const details = formatMedIntakeDetails(t, { intake, days, medId });
+        const details = formatMedIntakeDetails(t, {
+          intake,
+          days,
+          medId,
+          isEnded: isIntakeEnded(intake, today),
+        });
         return (
           <Pressable
             key={intake.id}

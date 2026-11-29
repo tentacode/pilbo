@@ -63,8 +63,11 @@ export function formatMedSchedule(
 export function formatCoverage(
   t: TFunction<"stocks">,
   language: Language,
-  { daysLeft, lastCoveredDate }: StockForecast,
+  { daysLeft, lastCoveredDate, coversTreatment }: StockForecast,
 ): { emphasis: string; rest: string } {
+  if (coversTreatment === true) {
+    return { emphasis: t("Jusqu'à la fin du traitement"), rest: "" };
+  }
   if (daysLeft === undefined || lastCoveredDate === undefined) {
     return { emphasis: "", rest: noScheduleText(t) };
   }

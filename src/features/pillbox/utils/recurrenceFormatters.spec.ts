@@ -2,6 +2,7 @@ import { type IntakeRecurrence, WEEKDAYS } from "@/domain/intake";
 import { i18n } from "@/shared/i18n/i18n";
 
 import {
+  formatEndsOn,
   formatMonthlyHelp,
   formatNextIntake,
   formatRecurrence,
@@ -21,6 +22,9 @@ const everyDay: IntakeRecurrence = {
   frequency: "daily",
   interval: 1,
   startsOn: "2026-11-02",
+  endsOn: null,
+  cycleOnDays: null,
+  cycleOffDays: null,
   days: [...WEEKDAYS],
 };
 
@@ -74,6 +78,28 @@ describe("formatRecurrence", () => {
     expect(formatRecurrence(t, "en", { ...everyDay, frequency: "monthly", interval: 3 })).toBe(
       "On the 2nd, every 3 months",
     );
+  });
+});
+
+describe("cycle and end date", () => {
+  const cycle: IntakeRecurrence = {
+    ...everyDay,
+    frequency: "cycle",
+    days: [],
+    cycleOnDays: 21,
+    cycleOffDays: 1,
+  };
+
+  it("describes a cycle", () => {
+    expect(formatRecurrence(t, "fr", cycle)).toBe("21 jours de prise, puis 1 jour de pause");
+    expect(
+      formatRecurrence(i18n.getFixedT("en", "pillbox"), "en", { ...cycle, cycleOffDays: 7 }),
+    ).toBe("21 days on, then 7 days off");
+  });
+
+  it("describes the end date", () => {
+    expect(formatEndsOn(t, "fr", "2026-12-12", MONDAY)).toBe("Jusqu'au samedi 12 décembre");
+    expect(formatEndsOn(t, "fr", "2027-01-04", MONDAY)).toBe("Jusqu'au lundi 4 janvier 2027");
   });
 });
 

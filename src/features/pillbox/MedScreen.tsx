@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { type Href, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import type { TFunction } from "i18next";
@@ -28,8 +28,14 @@ function submitLabelOf(t: TFunction<"pillbox">, origin: MedFlowOrigin, isEditing
   if (isEditing) {
     return t("Enregistrer");
   }
-  return origin === "intake" ? t("Ajouter à la prise") : t("Ajouter");
+  return origin === "meds" ? t("Ajouter") : t("Ajouter à la prise");
 }
+
+const APPEARANCE_HREFS = {
+  intake: "/intake/appearance",
+  newIntake: "/new-intake/appearance",
+  meds: "/med/appearance",
+} as const satisfies Record<MedFlowOrigin, Href>;
 
 export function MedScreen({ origin, onSaved }: MedScreenProps) {
   const { t } = useTranslation("pillbox");
@@ -41,7 +47,7 @@ export function MedScreen({ origin, onSaved }: MedScreenProps) {
   const [nameError, setNameError] = useState<string>();
   const [duplicate, setDuplicate] = useState<Med | null>(null);
   const isEditing = draft.medId !== undefined;
-  const isFirstScreen = isEditing || origin === "meds";
+  const isFirstScreen = isEditing || origin !== "intake";
 
   function handleChange(changes: Partial<MedDraft>) {
     if (changes.name !== undefined) {
@@ -88,7 +94,7 @@ export function MedScreen({ origin, onSaved }: MedScreenProps) {
       <View style={styles.content}>
         <MedAppearanceBlock
           design={draft.design}
-          onEdit={() => router.push(origin === "intake" ? "/intake/appearance" : "/med/appearance")}
+          onEdit={() => router.push(APPEARANCE_HREFS[origin])}
         />
         <MedFields draft={draft} nameError={nameError} onChange={handleChange} />
       </View>
@@ -110,6 +116,23 @@ export function IntakeMedScreen() {
           intakeDraft.updateMed(med);
           router.back();
         }
+      }}
+    />
+  );
+}
+
+export function NewIntakeMedScreen() {
+  const intakeDraft = useIntakeDraft();
+  return (
+    <MedScreen
+      origin="newIntake"
+      onSaved={(med, isNew) => {
+        if (isNew) {
+          intakeDraft.addMed(med);
+        } else {
+          intakeDraft.updateMed(med);
+        }
+        router.back();
       }}
     />
   );

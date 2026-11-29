@@ -22,14 +22,14 @@ Gabarits des images App Store de Pilbo : fond, titre, sous-titre, pilules décor
 
 ## Les 6 images
 
-| #   | `id`        | Capture            | Écran à capturer                                                   | Apparence |
-| --- | ----------- | ------------------ | ------------------------------------------------------------------ | --------- |
-| 1   | `today`     | `01-today.png`     | Aujourd'hui : une prise validée, une en retard, une à venir        | Claire    |
-| 2   | `reminders` | `02-reminders.png` | Modification d'une prise, réglage « Répéter le rappel toutes les » | Claire    |
-| 3   | `pills`     | `03-pills.png`     | Personnalisation d'une pilule (forme, couleurs)                    | Claire    |
-| 4   | `stocks`    | `04-stocks.png`    | Médicaments, avec une alerte de stock bas                          | Claire    |
-| 5   | `calendar`  | `05-calendar.png`  | Calendrier du mois, avec des jours remplis                         | Claire    |
-| 6   | `privacy`   | `06-privacy.png`   | Aujourd'hui                                                        | Sombre    |
+| #   | `id`        | Capture            | Écran à capturer                                                                                   | Apparence |
+| --- | ----------- | ------------------ | -------------------------------------------------------------------------------------------------- | --------- |
+| 1   | `today`     | `01-today.png`     | Aujourd'hui : une prise validée, une en retard, une à venir                                        | Claire    |
+| 2   | `reminders` | `02-reminders.png` | Assistant Nouvelle prise, étape 3 « Tout est bon ? » (magnésium et vitamine D 400, tous les jours) | Claire    |
+| 3   | `pills`     | `03-pills.png`     | Personnalisation d'une pilule (forme, couleurs)                                                    | Claire    |
+| 4   | `stocks`    | `04-stocks.png`    | Médicaments, avec une alerte de stock bas                                                          | Claire    |
+| 5   | `calendar`  | `05-calendar.png`  | Calendrier du mois, avec des jours remplis                                                         | Claire    |
+| 6   | `privacy`   | `06-privacy.png`   | Aujourd'hui                                                                                        | Sombre    |
 
 ## Procédure (pour Claude Code)
 

@@ -24,16 +24,26 @@ describe("validateIntakeDraft", () => {
   it.each(["daily", "weekly"] as const)(
     "requires at least one day in %s frequency",
     (frequency) => {
-      expect(validateIntakeDraft({ ...validDraft(), dayMode: "custom", frequency, days: [] })).toBe(
-        "missingDay",
-      );
+      expect(
+        validateIntakeDraft({ ...validDraft(), rhythm: "someDays", frequency, days: [] }),
+      ).toBe("missingDay");
     },
   );
 
-  it("ignores the selected days in monthly frequency", () => {
-    expect(
-      validateIntakeDraft({ ...validDraft(), dayMode: "custom", frequency: "monthly", days: [] }),
-    ).toBeNull();
+  it.each(["monthly", "cycle"] as const)(
+    "ignores the selected days in %s frequency",
+    (frequency) => {
+      expect(
+        validateIntakeDraft({ ...validDraft(), rhythm: frequency, frequency, days: [] }),
+      ).toBeNull();
+    },
+  );
+
+  it("requires an end date on or after the start date", () => {
+    const draft = { ...validDraft(), startsOn: "2026-11-20" };
+
+    expect(validateIntakeDraft({ ...draft, endsOn: "2026-11-20" })).toBeNull();
+    expect(validateIntakeDraft({ ...draft, endsOn: "2026-11-19" })).toBe("endsBeforeStart");
   });
 
   it.each([1, 10])("accepts a quantity of %i", (quantity) => {

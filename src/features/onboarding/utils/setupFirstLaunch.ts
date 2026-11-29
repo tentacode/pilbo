@@ -16,6 +16,6 @@ export function setupFirstLaunch(
     return;
   }
 
-  seedDatabase(database, { withLogs: __DEV__ });
+  seedDatabase(database, { withLogs: __DEV__, withShowcaseIntakes: true });
   useOnboardingStore.getState().setOnboardingDone(true);
 }

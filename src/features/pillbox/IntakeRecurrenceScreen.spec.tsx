@@ -12,6 +12,7 @@ import { useSettingsStore } from "@/features/settings/store/settingsStore";
 import { IntakeDraftProvider, useIntakeDraft } from "./hooks/useIntakeDraft";
 import { IntakeRecurrenceScreen } from "./IntakeRecurrenceScreen";
 import { getAllIntakes } from "./queries/getAllIntakes";
+import type { Rhythm } from "./utils/intakeDraft";
 
 const MONDAY = new Date(2026, 10, 2, 9, 0);
 
@@ -41,7 +42,7 @@ function DraftActionsSpy() {
   return null;
 }
 
-async function renderScreen(intakeId?: string) {
+async function renderScreen(rhythm: Rhythm, intakeId?: string) {
   function wrapper({ children }: { children: ReactNode }) {
     return (
       <SafeAreaProvider initialMetrics={safeAreaMetrics}>
@@ -53,7 +54,7 @@ async function renderScreen(intakeId?: string) {
     );
   }
   await render(<IntakeRecurrenceScreen />, { wrapper });
-  await act(() => draftActions.setDayMode("custom"));
+  await act(() => draftActions.setRhythm(rhythm));
 }
 
 function summary() {
@@ -73,34 +74,34 @@ describe("IntakeRecurrenceScreen", () => {
     jest.useRealTimers();
   });
 
-  it("starts with every day, without start date", async () => {
-    await renderScreen();
+  it("starts some days of the week with every day, without start date", async () => {
+    await renderScreen("someDays");
 
     expect(screen.getByRole("header", { name: "Quand prendre mes médicaments" })).toBeOnTheScreen();
     expect(summary().props.accessibilityLabel).toBe("Tous les jours");
-    expect(screen.getByRole("radio", { name: "Jour" })).toBeSelected();
-    expect(screen.getByRole("button", { name: "Lundi" })).toBeSelected();
+    expect(screen.queryByRole("radio", { name: "Jour" })).not.toBeOnTheScreen();
+    expect(screen.getByRole("checkbox", { name: "Lundi" })).toBeChecked();
     expect(screen.queryByRole("button", { name: /^Date de début/ })).not.toBeOnTheScreen();
   });
 
-  it("chooses the days in day rhythm", async () => {
-    await renderScreen();
+  it("chooses the days in day rhythm, in a checklist", async () => {
+    await renderScreen("someDays");
 
     for (const day of ["Mardi", "Jeudi", "Samedi", "Dimanche"]) {
-      await fireEvent.press(screen.getByRole("button", { name: day }));
+      await fireEvent.press(screen.getByRole("checkbox", { name: day }));
     }
 
+    expect(screen.getByRole("checkbox", { name: "Mardi" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Mercredi" })).toBeChecked();
     expect(summary().props.accessibilityLabel).toBe("Lundi, mercredi et vendredi");
   });
 
   it("chooses one week out of N, with a preview", async () => {
-    await renderScreen();
+    await renderScreen("weekly");
     await act(() => draftActions.setStartsOn("2026-11-04"));
     for (const day of ["Mardi", "Jeudi", "Samedi", "Dimanche"]) {
       await fireEvent.press(screen.getByRole("button", { name: day }));
     }
-
-    await fireEvent.press(screen.getByRole("radio", { name: "Semaine" }));
 
     expect(screen.getByRole("radio", { name: "Une semaine sur deux" })).toBeSelected();
     expect(summary().props.accessibilityLabel).toBe(
@@ -119,9 +120,7 @@ describe("IntakeRecurrenceScreen", () => {
   });
 
   it("chooses a monthly rhythm, with the next intakes", async () => {
-    await renderScreen();
-
-    await fireEvent.press(screen.getByRole("radio", { name: "Mois" }));
+    await renderScreen("monthly");
 
     expect(screen.queryByRole("button", { name: "Lundi" })).not.toBeOnTheScreen();
     expect(screen.getByRole("radio", { name: "Tous les mois" })).toBeSelected();
@@ -146,8 +145,7 @@ describe("IntakeRecurrenceScreen", () => {
   });
 
   it("chooses the start date in the calendar", async () => {
-    await renderScreen();
-    await fireEvent.press(screen.getByRole("radio", { name: "Mois" }));
+    await renderScreen("monthly");
     const dateButton = screen.getByRole("button", {
       name: "Date de début : aujourd'hui, lundi 2 novembre",
     });
@@ -174,41 +172,60 @@ describe("IntakeRecurrenceScreen", () => {
   });
 
   it("starts again today when going back to the day rhythm", async () => {
-    await renderScreen();
-    await fireEvent.press(screen.getByRole("radio", { name: "Semaine" }));
+    await renderScreen("weekly");
     await act(() => draftActions.setStartsOn("2026-11-16"));
 
-    await fireEvent.press(screen.getByRole("radio", { name: "Jour" }));
+    await act(() => draftActions.setRhythm("someDays"));
 
     expect(draftActions.draft.startsOn).toBe("2026-11-02");
   });
 
   it("goes back to the intake, keeping the choices in the draft", async () => {
     const [morning] = getAllIntakes(mockDatabase);
-    await renderScreen(morning.id);
-    await fireEvent.press(screen.getByRole("radio", { name: "Semaine" }));
+    await renderScreen("weekly", morning.id);
 
     await fireEvent.press(screen.getByRole("button", { name: "Prise de 08:20" }));
 
     expect(router.back).toHaveBeenCalled();
-    expect(draftActions.draft).toMatchObject({ dayMode: "custom", frequency: "weekly" });
+    expect(draftActions.draft).toMatchObject({ rhythm: "weekly", frequency: "weekly" });
   });
 
   it("keeps the past start date of a saved intake", async () => {
     const [morning] = getAllIntakes(mockDatabase);
-    await renderScreen(morning.id);
-    await fireEvent.press(screen.getByRole("radio", { name: "Semaine" }));
+    await renderScreen("weekly", morning.id);
 
     expect(summary().props.accessibilityLabel).toBe(
       "Tous les jours, une semaine sur deux. À partir du lundi 17 novembre 2025",
     );
   });
 
+  it("chooses the days on and off of a cycle, with a preview", async () => {
+    await renderScreen("cycle");
+
+    expect(summary().props.accessibilityLabel).toBe(
+      "21 jours de prise, puis 7 jours de pause. À partir d'aujourd'hui, lundi 2 novembre",
+    );
+    expect(
+      screen.getByText("Le cycle commence ce jour-là par les jours de prise."),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Un jour de pause de plus" }));
+    for (let index = 0; index < 18; index++) {
+      await fireEvent.press(screen.getByRole("button", { name: "Un jour de prise de moins" }));
+    }
+
+    expect(draftActions.draft).toMatchObject({ cycleOnDays: 3, cycleOffDays: 8 });
+    expect(
+      screen.getByLabelText(
+        "Aperçu : Prise du 2 novembre au 4 novembre. Pause du 5 novembre au 12 novembre. " +
+          "Prise du 13 novembre au 15 novembre. Pause du 16 novembre au 23 novembre",
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it("is translated in English", async () => {
     await i18n.changeLanguage("en");
-    await renderScreen();
-
-    await fireEvent.press(screen.getByRole("radio", { name: "Month" }));
+    await renderScreen("monthly");
 
     expect(summary().props.accessibilityLabel).toBe(
       "On the 2nd of every month. Starting today, Monday, November 2",

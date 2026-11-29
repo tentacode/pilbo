@@ -12,10 +12,16 @@ name: Settings can be changed
 - tapOn: "30 minutes"
 - tapOn: "Pilulier"
 - tapOn: "Nouvelle prise"
+- tapOn: "Fer 80 mg"
+- tapOn: "Continuer avec 1 médicament"
+- tapOn: "Continuer"
 - assertVisible:
     text: "30 minutes"
     selected: true
-- tapOn: "Annuler"
+- tapOn: "Retour"
+- tapOn: "Retour"
+- tapOn: "Pilulier"
+- tapOn: "Abandonner"
 - tapOn: "Réglages"
 
 # Low stock

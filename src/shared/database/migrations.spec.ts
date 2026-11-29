@@ -98,4 +98,40 @@ describe("migrations", () => {
       },
     ]);
   });
+
+  it("keeps existing intakes without end date nor cycle", () => {
+    const database = createTestDatabase({
+      seed: false,
+      lastMigrationTag: "0003_intake_recurrence",
+    });
+    database.run(sql`
+      INSERT INTO intake
+        (id, hour, minute, days, reminder_interval_minutes, created_on, sound, frequency, interval, starts_on)
+      VALUES ('morning', 8, 20, '["monday"]', 10, '2026-10-01', 'chime', 'weekly', 2, '2026-10-05')
+    `);
+
+    migrateTestDatabase(database);
+
+    expect(
+      database.all(sql`
+        SELECT
+          ${intakeTable.frequency} AS frequency,
+          ${intakeTable.interval} AS interval,
+          ${intakeTable.startsOn} AS startsOn,
+          ${intakeTable.endsOn} AS endsOn,
+          ${intakeTable.cycleOnDays} AS cycleOnDays,
+          ${intakeTable.cycleOffDays} AS cycleOffDays
+        FROM ${intakeTable}
+      `),
+    ).toEqual([
+      {
+        frequency: "weekly",
+        interval: 2,
+        startsOn: "2026-10-05",
+        endsOn: null,
+        cycleOnDays: null,
+        cycleOffDays: null,
+      },
+    ]);
+  });
 });

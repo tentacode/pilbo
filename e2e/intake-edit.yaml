@@ -8,17 +8,27 @@ name: An intake can be created, edited and deleted
     timeout: 60000
 - tapOn: "Pilulier"
 - tapOn: "Nouvelle prise"
-- tapOn: "Ajouter un médicament"
+- assertVisible: "Étape 1 sur 3"
+- scrollUntilVisible:
+    element:
+      text: "Nouveau médicament"
+    centerElement: true
 - tapOn: "Nouveau médicament"
 - tapOn: "Nom"
 - inputText: "Zolpidem"
+- pressKey: Enter
 - tapOn: "Ajouter à la prise"
 - scrollUntilVisible:
     element:
       text: "Quantité de Zolpidem"
     centerElement: true
 - tapOn: "Ajouter un comprimé de Zolpidem"
-- tapOn: "Enregistrer"
+- tapOn: "Continuer avec 1 médicament"
+- assertVisible: "Étape 2 sur 3"
+- assertVisible: "Zolpidem 2 ×"
+- tapOn: "Continuer"
+- assertVisible: "Étape 3 sur 3"
+- tapOn: "Créer la prise"
 - scrollUntilVisible:
     element:
       text: "08:00\\. Tous les jours.*Zolpidem, quantité 2"
@@ -27,13 +37,14 @@ name: An intake can be created, edited and deleted
 - assertVisible: "Prise de 08:00"
 - tapOn: "Heure : 08:00"
 - swipe:
-    start: "42%,36%"
-    end: "42%,30%"
+    start: "50%,56%"
+    end: "50%,50%"
     duration: 400
 - tapOn:
-    id: "PopoverDismissRegion"
+    point: "50%,15%"
 - assertNotVisible: "Heure : 08:00"
-- tapOn: "Personnalisé"
+- tapOn: "Tous les jours"
+- tapOn: "Certains jours de la semaine.*"
 - assertVisible: "Quand prendre mes médicaments"
 - tapOn: "Dimanche"
 - assertVisible: "Lundi, mardi, mercredi, jeudi, vendredi et samedi.*"

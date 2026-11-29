@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { Icon } from "@/design-system/components/Icon/Icon";
 import { Text } from "@/design-system/components/Text/Text";
+import { useRevealOnLayout } from "@/design-system/hooks/useScrollReveal";
 import { useThemeColors } from "@/design-system/hooks/useThemeColors";
 import { duration } from "@/design-system/tokens";
 import { toLocalDate } from "@/domain/intakeLog";
@@ -43,8 +44,9 @@ export function StartsOnField({
   const themeColors = useThemeColors();
   const { t } = useTranslation("pillbox");
   const language = useLanguage();
+  const revealOnLayout = useRevealOnLayout();
   return (
-    <FormSection label={label} help={help}>
+    <FormSection label={label ?? t("À partir du")} help={help}>
       <FormGroup>
         <Pressable
           accessibilityRole="button"
@@ -53,22 +55,21 @@ export function StartsOnField({
           onPress={onToggle}
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}
         >
-          <Text variant="bodyBold" style={styles.label}>
-            {t("À partir du")}
+          <Icon name="calendar" color={themeColors.ink} />
+          <Text variant="bodyBold" style={styles.value}>
+            {formatStartsOnValue(t, language, startsOn, today)}
           </Text>
-          <View style={styles.value}>
-            <Text variant="buttonSmall" style={styles.valueText}>
-              {formatStartsOnValue(t, language, startsOn, today)}
-            </Text>
-            <Icon
-              name={isExpanded ? "chevronUp" : "chevronDown"}
-              color={themeColors.inkSecondary}
-            />
-          </View>
+          <Icon name={isExpanded ? "chevronUp" : "chevronDown"} color={themeColors.inkSecondary} />
         </Pressable>
         {isExpanded ? (
           <Animated.View entering={entering}>
-            <StartDatePicker startsOn={startsOn} today={toLocalDate(today)} onChange={onChange} />
+            <View onLayout={revealOnLayout}>
+              <StartDatePicker
+                selectedDate={startsOn}
+                today={toLocalDate(today)}
+                onChange={onChange}
+              />
+            </View>
           </Animated.View>
         ) : null}
       </FormGroup>

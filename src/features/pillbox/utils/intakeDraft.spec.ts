@@ -11,8 +11,7 @@ import {
   type IntakeDraft,
   toIntakeToSave,
   toggleDay,
-  withDayMode,
-  withFrequency,
+  withRhythm,
 } from "./intakeDraft";
 
 const TODAY = "2026-11-20";
@@ -35,10 +34,13 @@ describe("createIntakeDraft", () => {
   it("creates a new intake at 08:00, every day, with the default reminder interval and sound", () => {
     expect(createIntakeDraft(15, "chime", TODAY)).toEqual({
       time: { hour: 8, minute: 0 },
-      dayMode: "everyDay",
+      rhythm: "everyDay",
       frequency: "daily",
       interval: 1,
       startsOn: TODAY,
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       days: [...WEEKDAYS],
       reminderIntervalMinutes: 15,
       sound: "chime",
@@ -52,10 +54,13 @@ describe("createIntakeDraft", () => {
     expect(createIntakeDraft(30, "chime", TODAY, intake)).toEqual({
       intakeId: intake.id,
       time: { hour: 20, minute: 30 },
-      dayMode: "custom",
+      rhythm: "someDays",
       frequency: "daily",
       interval: 1,
       startsOn: "2026-01-01",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       days: ["monday"],
       reminderIntervalMinutes: 10,
       sound: "drop",
@@ -121,95 +126,91 @@ describe("toggleDay", () => {
   });
 });
 
-describe("withDayMode", () => {
-  it("switches to a custom daily recurrence on every day", () => {
-    const draft = createIntakeDraft(10, "beep", TODAY);
-
-    expect(withDayMode(draft, "custom", TODAY, TODAY)).toEqual({
-      dayMode: "custom",
-      frequency: "daily",
-      interval: 1,
-      startsOn: TODAY,
-      days: [...WEEKDAYS],
-    });
-  });
-
-  it("keeps the start date of a saved intake", () => {
-    const draft = createIntakeDraft(10, "beep", TODAY, createIntake(8, 0));
-
-    expect(withDayMode(draft, "custom", "2026-01-01", TODAY).startsOn).toBe("2026-01-01");
-  });
-
-  it("goes back to every day from a custom recurrence", () => {
-    const draft: IntakeDraft = {
-      ...createIntakeDraft(10, "beep", TODAY),
-      dayMode: "custom",
-      frequency: "weekly",
-      interval: 3,
-      startsOn: "2026-12-01",
-      days: ["monday"],
-    };
-
-    expect(withDayMode(draft, "everyDay", TODAY, TODAY)).toEqual({
-      dayMode: "everyDay",
-      frequency: "daily",
-      interval: 1,
-      startsOn: TODAY,
-      days: [...WEEKDAYS],
-    });
-  });
-
-  it("keeps the custom recurrence when custom is chosen again", () => {
-    const draft: IntakeDraft = {
-      ...createIntakeDraft(10, "beep", TODAY),
-      dayMode: "custom",
-      frequency: "monthly",
-    };
-
-    expect(withDayMode(draft, "custom", TODAY, TODAY)).toEqual({});
-  });
-});
-
-describe("withFrequency", () => {
+describe("withRhythm", () => {
   const draft = createIntakeDraft(10, "beep", TODAY);
 
+  it("changes nothing when the rhythm stays the same", () => {
+    expect(withRhythm(draft, "everyDay", TODAY, TODAY)).toEqual({});
+  });
+
+  it("picks some days of the week, starting with every day", () => {
+    expect(withRhythm(draft, "someDays", TODAY, TODAY)).toEqual({
+      rhythm: "someDays",
+      frequency: "daily",
+      interval: 1,
+      cycleOnDays: null,
+      cycleOffDays: null,
+      startsOn: TODAY,
+    });
+  });
+
   it("uses one week out of two by default", () => {
-    expect(withFrequency(draft, "weekly", TODAY, TODAY)).toEqual({
+    expect(withRhythm(draft, "weekly", TODAY, TODAY)).toMatchObject({
+      rhythm: "weekly",
       frequency: "weekly",
       interval: 2,
     });
   });
 
   it("uses every month by default", () => {
-    expect(withFrequency(draft, "monthly", TODAY, TODAY)).toEqual({
+    expect(withRhythm(draft, "monthly", TODAY, TODAY)).toMatchObject({
+      rhythm: "monthly",
       frequency: "monthly",
       interval: 1,
     });
   });
 
-  it("uses an interval of 1 for days", () => {
-    expect(withFrequency(draft, "daily", TODAY, TODAY)).toEqual({
-      frequency: "daily",
+  it("uses 21 days on and 7 days off for a new cycle", () => {
+    expect(withRhythm(draft, "cycle", TODAY, TODAY)).toMatchObject({
+      rhythm: "cycle",
+      frequency: "cycle",
       interval: 1,
-      startsOn: TODAY,
+      cycleOnDays: 21,
+      cycleOffDays: 7,
     });
   });
 
-  it("starts a daily rhythm today, or on the start date of a saved intake", () => {
-    const weekly: IntakeDraft = { ...draft, frequency: "weekly", startsOn: "2026-12-07" };
+  it("clears the cycle when leaving it", () => {
+    const cycle: IntakeDraft = {
+      ...draft,
+      rhythm: "cycle",
+      frequency: "cycle",
+      cycleOnDays: 20,
+      cycleOffDays: 5,
+    };
 
-    expect(withFrequency(weekly, "daily", TODAY, TODAY).startsOn).toBe(TODAY);
-    expect(withFrequency(weekly, "daily", "2026-01-01", TODAY).startsOn).toBe("2026-01-01");
+    expect(withRhythm(cycle, "weekly", TODAY, TODAY)).toMatchObject({
+      cycleOnDays: null,
+      cycleOffDays: null,
+    });
+  });
+
+  it("goes back to every day, keeping the end date", () => {
+    const weekly: IntakeDraft = {
+      ...draft,
+      rhythm: "weekly",
+      frequency: "weekly",
+      interval: 2,
+      days: ["monday"],
+      endsOn: "2026-12-31",
+    };
+
+    expect(withRhythm(weekly, "everyDay", "2026-01-01", TODAY)).toEqual({
+      rhythm: "everyDay",
+      frequency: "daily",
+      interval: 1,
+      startsOn: "2026-01-01",
+      endsOn: "2026-12-31",
+      cycleOnDays: null,
+      cycleOffDays: null,
+      days: [...WEEKDAYS],
+    });
   });
 
   it("selects every day when leaving a monthly intake without day", () => {
-    expect(
-      withFrequency({ ...draft, frequency: "monthly", days: [] }, "weekly", TODAY, TODAY),
-    ).toEqual({
-      frequency: "weekly",
-      interval: 2,
-      days: [...WEEKDAYS],
-    });
+    const monthly: IntakeDraft = { ...draft, rhythm: "monthly", frequency: "monthly", days: [] };
+
+    expect(withRhythm(monthly, "weekly", TODAY, TODAY)).toMatchObject({ days: [...WEEKDAYS] });
   });
 });
 
@@ -221,6 +222,8 @@ describe("draftSignature", () => {
       draftSignature(draft),
     );
     expect(draftSignature({ ...draft, startsOn: "2026-12-01" })).not.toBe(draftSignature(draft));
+    expect(draftSignature({ ...draft, endsOn: "2026-12-31" })).not.toBe(draftSignature(draft));
+    expect(draftSignature({ ...draft, cycleOnDays: 20 })).not.toBe(draftSignature(draft));
   });
 
   it("changes with the quantities", () => {
@@ -241,7 +244,7 @@ describe("toIntakeToSave", () => {
   it("saves the recurrence", () => {
     const draft: IntakeDraft = {
       ...createIntakeDraft(10, "beep", TODAY, createIntake(8, 0)),
-      dayMode: "custom",
+      rhythm: "weekly",
       frequency: "weekly",
       interval: 2,
       startsOn: "2026-11-23",

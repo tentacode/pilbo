@@ -118,6 +118,26 @@ export const intakeFixtures: IntakeFixture[] = [
   },
 ];
 
+export const showcaseIntakeFixtures: IntakeFixture[] = [
+  {
+    hour: 7,
+    minute: 30,
+    days: [],
+    frequency: "cycle",
+    cycleOnDays: 21,
+    cycleOffDays: 7,
+    reminderIntervalMinutes: REMINDER_INTERVAL_MINUTES,
+    medQuantities: [{ med: "iron80", quantity: 1 }],
+  },
+  {
+    hour: 13,
+    minute: 0,
+    days: EVERY_DAY,
+    reminderIntervalMinutes: REMINDER_INTERVAL_MINUTES,
+    medQuantities: [{ med: "paracetamol500", quantity: 2 }],
+  },
+];
+
 export interface StockFixture extends Omit<NewStockRow, "medId"> {
   med: MedFixtureKey;
 }
@@ -137,6 +157,11 @@ export const intakeVersionFixture = {
   intake: intakeFixtures[1],
   previousTime: { hour: 12, minute: 0 },
   daysAgo: 10,
+};
+
+export const endedIntakeFixture = {
+  intake: showcaseIntakeFixtures[1],
+  daysAgo: 4,
 };
 
 export type HistoryDayKind =

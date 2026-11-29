@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useContext, useState } from "react";
 
-import type { Intake, IntakeFrequency, Weekday } from "@/domain/intake";
+import type { Intake, Weekday } from "@/domain/intake";
 import { toLocalDate } from "@/domain/intakeLog";
 import type { Med } from "@/domain/med";
 import type { NotificationSound } from "@/domain/sound";
@@ -11,13 +11,12 @@ import { getIntakeLogsOfDay } from "@/features/today/queries/getIntakeLogsOfDay"
 import {
   addDraftMed,
   createIntakeDraft,
-  type DayMode,
   draftSignature,
   type IntakeDraft,
   replaceDraftMed,
+  type Rhythm,
   toggleDay as toggleDayOf,
-  withDayMode,
-  withFrequency,
+  withRhythm,
 } from "@/features/pillbox/utils/intakeDraft";
 import { MINIMUM_MED_QUANTITY } from "@/features/pillbox/utils/validators";
 import { useSettingsStore } from "@/features/settings/store/settingsStore";
@@ -27,11 +26,14 @@ type IntakeDraftContextValue = {
   initialDraft: IntakeDraft;
   isDirty: boolean;
   isHandledToday: boolean;
+  allowClosing: () => void;
   setTime: (time: Intake["time"]) => void;
-  setDayMode: (dayMode: DayMode) => void;
-  setFrequency: (frequency: IntakeFrequency) => void;
+  setRhythm: (rhythm: Rhythm) => void;
   setInterval: (interval: number) => void;
   setStartsOn: (startsOn: string) => void;
+  setEndsOn: (endsOn: string | null) => void;
+  setCycleOnDays: (cycleOnDays: number) => void;
+  setCycleOffDays: (cycleOffDays: number) => void;
   toggleDay: (day: Weekday) => void;
   setReminderInterval: (minutes: number) => void;
   setSound: (sound: NotificationSound) => void;
@@ -62,6 +64,7 @@ export function IntakeDraftProvider({ intakeId, children }: IntakeDraftProviderP
     ),
   );
   const [draft, setDraft] = useState(initialDraft);
+  const [isClosingAllowed, setIsClosingAllowed] = useState(false);
   const [isHandledToday] = useState(
     () =>
       intakeId !== undefined &&
@@ -77,19 +80,19 @@ export function IntakeDraftProvider({ intakeId, children }: IntakeDraftProviderP
   const value: IntakeDraftContextValue = {
     draft,
     initialDraft,
-    isDirty: draftSignature(draft) !== draftSignature(initialDraft),
+    isDirty: !isClosingAllowed && draftSignature(draft) !== draftSignature(initialDraft),
     isHandledToday,
+    allowClosing: () => setIsClosingAllowed(true),
     setTime: (time) => updateDraft(() => ({ time })),
-    setDayMode: (dayMode) =>
+    setRhythm: (rhythm) =>
       updateDraft((current) =>
-        withDayMode(current, dayMode, initialDraft.startsOn, toLocalDate(new Date())),
-      ),
-    setFrequency: (frequency) =>
-      updateDraft((current) =>
-        withFrequency(current, frequency, initialDraft.startsOn, toLocalDate(new Date())),
+        withRhythm(current, rhythm, initialDraft.startsOn, toLocalDate(new Date())),
       ),
     setInterval: (interval) => updateDraft(() => ({ interval })),
     setStartsOn: (startsOn) => updateDraft(() => ({ startsOn })),
+    setEndsOn: (endsOn) => updateDraft(() => ({ endsOn })),
+    setCycleOnDays: (cycleOnDays) => updateDraft(() => ({ cycleOnDays })),
+    setCycleOffDays: (cycleOffDays) => updateDraft(() => ({ cycleOffDays })),
     toggleDay: (day) => updateDraft((current) => ({ days: toggleDayOf(current.days, day) })),
     setReminderInterval: (reminderIntervalMinutes) =>
       updateDraft(() => ({ reminderIntervalMinutes })),

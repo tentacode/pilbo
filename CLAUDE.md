@@ -36,7 +36,7 @@ En gros, on cherche une proof of concept : dans le doute, demander si c'est dans
   - Pour quitter des modales ouvertes en ignorant leurs modifications non enregistrées (sans dialogue d'abandon) : `leaveWithoutConfirmation` (`features/pillbox/hooks/useModalClosing.ts`).
 - Stockage : **expo-sqlite + Drizzle ORM**, migrations générées par drizzle-kit. Comment travailler avec la base : voir `./docs/database.md`.
   - Mettre à jour la section **Schéma** de `docs/database.md` à chaque migration.
-  - Une migration livrée sur TestFlight ou sur le Play Store (test ou production) est figée. Entre deux livraisons, une seule migration « en cours », qui doit conserver les données des testeurs avant `make testflight` et `make android-beta`.
+  - Chaque changement de schéma crée une nouvelle migration (`make db-generate`). On ne modifie ni ne supprime jamais une migration existante. Chaque migration conserve les données existantes (conversion si besoin).
   - Le schéma Drizzle est la source de vérité des types (`$inferSelect` / `$inferInsert`).
   - Lectures : SQL brut avec le tag `sql` (``database.all<Type>(sql`...`)``), pas de query builder pour les selects. Référencer les colonnes du schéma (`${table.column}`) au lieu de noms en dur, et aliaser les colonnes en camelCase (`AS takenAt`).
   - Écritures : Drizzle ORM (`insert`, `update`, `delete`), conditions écrites avec `sql`.

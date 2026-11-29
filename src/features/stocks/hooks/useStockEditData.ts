@@ -6,7 +6,7 @@ import type { Med } from "@/domain/med";
 import type { Stock } from "@/domain/stock";
 import { database } from "@/shared/database/database";
 
-import { getAllIntakes } from "@/features/pillbox/queries/getAllIntakes";
+import { getOngoingIntakes } from "@/features/pillbox/queries/getOngoingIntakes";
 import { getMedById } from "@/features/pillbox/queries/getMedById";
 import { getStockByMedId } from "@/features/stocks/queries/getStockByMedId";
 import { getIntakeLogsOfDay } from "@/features/today/queries/getIntakeLogsOfDay";
@@ -19,11 +19,12 @@ type StockEditData = {
 };
 
 function readStockEditData(medId: string): StockEditData {
+  const today = new Date();
   return {
     med: getMedById(database, medId),
     stock: getStockByMedId(database, medId)?.stock,
-    intakes: getAllIntakes(database),
-    intakeLogs: getIntakeLogsOfDay(database, toLocalDate(new Date())),
+    intakes: getOngoingIntakes(database, today),
+    intakeLogs: getIntakeLogsOfDay(database, toLocalDate(today)),
   };
 }
 

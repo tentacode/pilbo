@@ -63,14 +63,22 @@ type MedSheetProps = Omit<ReturnType<typeof useMedSheetData>, "med"> & {
   med: Med;
 };
 
-function MedSheet({ now, med, intakes, stockStatus, takingSummary, refresh }: MedSheetProps) {
+function MedSheet({
+  now,
+  med,
+  intakes,
+  ongoingIntakes,
+  stockStatus,
+  takingSummary,
+  refresh,
+}: MedSheetProps) {
   const { t } = useTranslation("meds");
   const language = useLanguage();
   const [isScheduledTakeDialogVisible, setIsScheduledTakeDialogVisible] = useState(false);
   const [isBelowZeroDialogVisible, setIsBelowZeroDialogVisible] = useState(false);
   const taking = useMedTaking(med, refresh, () => setIsBelowZeroDialogVisible(true));
   const archiving = useMedArchiving(med, backToList);
-  const isScheduled = intakes.length > 0;
+  const isScheduled = ongoingIntakes.length > 0;
   const { lastTakenAt } = takingSummary;
 
   function handleTake() {
@@ -116,6 +124,7 @@ function MedSheet({ now, med, intakes, stockStatus, takingSummary, refresh }: Me
         <MedIntakesSection
           medId={med.id}
           intakes={intakes}
+          today={now}
           onOpenIntake={(intakeId) => router.push({ pathname: "/intake", params: { intakeId } })}
         />
         <View style={styles.delete}>
@@ -124,7 +133,7 @@ function MedSheet({ now, med, intakes, stockStatus, takingSummary, refresh }: Me
       </View>
       <ScheduledTakeDialog
         isVisible={isScheduledTakeDialogVisible}
-        intakes={intakes}
+        intakes={ongoingIntakes}
         onTake={takeScheduledMed}
         onCancel={() => setIsScheduledTakeDialogVisible(false)}
       />

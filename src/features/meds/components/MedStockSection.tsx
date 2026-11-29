@@ -49,7 +49,7 @@ function MedStockRow({ stockStatus: { stock, forecast }, onPress }: MedStockRowP
   const pillCount = formatPillCount(translateStocks, stock.quantity);
   const coverage = formatCoverage(translateStocks, language, forecast);
   const [title, subtitle] =
-    forecast.daysLeft === undefined
+    forecast.daysLeft === undefined && forecast.coversTreatment !== true
       ? [pillCount, t("Pas d’estimation en jours : ce médicament n’est pas planifié")]
       : [`${coverage.emphasis}${coverage.rest}`, pillCount];
   const accessibilityLabel =

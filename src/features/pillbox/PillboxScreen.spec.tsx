@@ -9,6 +9,7 @@ import { renderInEnglish } from "@/shared/i18n/testHelpers";
 
 import { PillboxScreen } from "./PillboxScreen";
 import { getAllIntakes } from "./queries/getAllIntakes";
+import { saveIntake } from "./queries/saveIntake";
 
 let mockDatabase: Database;
 
@@ -50,7 +51,7 @@ describe("PillboxScreen", () => {
 
     await fireEvent.press(screen.getByRole("button", { name: "Créer une prise" }));
 
-    expect(router.push).toHaveBeenCalledWith("/intake");
+    expect(router.push).toHaveBeenCalledWith("/new-intake");
   });
 
   it("shows the intakes when the pillbox is not empty", async () => {
@@ -62,13 +63,37 @@ describe("PillboxScreen", () => {
     expect(screen.getByRole("button", { name: /^08:20/ })).toBeOnTheScreen();
   });
 
+  it("lists the ended intakes in their own section", async () => {
+    mockDatabase = createTestDatabase();
+    const [morning] = getAllIntakes(mockDatabase);
+    saveIntake(
+      mockDatabase,
+      {
+        ...morning,
+        endsOn: "2026-01-01",
+        medQuantities: morning.medQuantities.map(({ med, quantity }) => ({
+          medId: med.id,
+          quantity,
+        })),
+      },
+      new Date(2026, 0, 1),
+    );
+
+    await render(<PillboxScreen />, { wrapper });
+
+    expect(screen.getByRole("header", { name: "Terminées" })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("button", { name: /^08:20.*Jusqu'au jeudi 1er janvier/ }),
+    ).toBeOnTheScreen();
+  });
+
   it("opens a new intake from the header", async () => {
     mockDatabase = createTestDatabase();
     await render(<PillboxScreen />, { wrapper });
 
     await fireEvent.press(screen.getByRole("button", { name: "Nouvelle prise" }));
 
-    expect(router.push).toHaveBeenCalledWith("/intake");
+    expect(router.push).toHaveBeenCalledWith("/new-intake");
   });
 
   it("opens an intake with its identifier", async () => {

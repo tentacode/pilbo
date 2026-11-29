@@ -74,6 +74,7 @@ export default function RootLayout() {
               <Stack.Protected guard={onboardingDone}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="not-medical" />
+                <Stack.Screen name="new-intake" />
                 <Stack.Screen name="intake" options={{ presentation: "modal" }} />
                 <Stack.Screen name="med" options={{ presentation: "modal" }} />
                 <Stack.Screen name="med-appearance" options={{ presentation: "modal" }} />

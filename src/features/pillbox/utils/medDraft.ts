@@ -5,7 +5,7 @@ import type { MedToUpdate } from "@/features/pillbox/queries/updateMed";
 import { type ColorCount, colorCountOf } from "@/features/pillbox/utils/pillDesign";
 import type { Language } from "@/shared/i18n/resources";
 
-export type MedFlowOrigin = "intake" | "meds";
+export type MedFlowOrigin = "intake" | "newIntake" | "meds";
 
 export type MedDraft = {
   medId?: string;

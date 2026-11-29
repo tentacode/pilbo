@@ -7,6 +7,7 @@ import { isIntakeDueOn, mondayOf } from "@/domain/recurrence";
 import {
   medLogFixture,
   HISTORY_DAYS,
+  endedIntakeFixture,
   historyDayFixtures,
   type HistoryDayKind,
   historyLogFixture,
@@ -16,6 +17,7 @@ import {
   intakeVersionFixture,
   type MedFixtureKey,
   medFixtures,
+  showcaseIntakeFixtures,
   stockFixtures,
   WEEKLY_START_WEEKS_AGO,
 } from "./fixtures";
@@ -33,6 +35,7 @@ import type { Database } from "./types";
 
 export type SeedOptions = {
   withLogs: boolean;
+  withShowcaseIntakes?: boolean;
   now?: Date;
 };
 
@@ -48,10 +51,20 @@ const MILLISECONDS_PER_MINUTE = 60_000;
 const DAYS_PER_WEEK = 7;
 
 // Weekly fixtures are active during the current week, whatever the weekday.
-function startsOnOf({ frequency }: IntakeFixture, historyStart: string, now: Date): string {
-  return frequency === "weekly"
-    ? toLocalDate(addDays(mondayOf(now), -WEEKLY_START_WEEKS_AGO * DAYS_PER_WEEK))
-    : historyStart;
+// Cycle fixtures start their pause today, so they leave the today screen unchanged.
+function startsOnOf(
+  { frequency, cycleOnDays }: IntakeFixture,
+  historyStart: string,
+  now: Date,
+): string {
+  switch (frequency) {
+    case "weekly":
+      return toLocalDate(addDays(mondayOf(now), -WEEKLY_START_WEEKS_AGO * DAYS_PER_WEEK));
+    case "cycle":
+      return toLocalDate(addDays(now, -(cycleOnDays ?? 0)));
+    default:
+      return historyStart;
+  }
 }
 
 function hasMeds(database: Database): boolean {
@@ -103,6 +116,9 @@ function insertVersion(
       frequency: intake.frequency ?? "daily",
       interval: intake.interval ?? 1,
       startsOn: intake.startsOn,
+      endsOn: intake.endsOn ?? null,
+      cycleOnDays: intake.cycleOnDays ?? null,
+      cycleOffDays: intake.cycleOffDays ?? null,
     },
     createdOn: intake.createdOn,
     archivedOn: intake.archivedOn ?? null,
@@ -172,7 +188,7 @@ function insertHistoryLogs(
 
 export function seedDatabase(
   database: Database,
-  { withLogs, now = new Date() }: SeedOptions,
+  { withLogs, withShowcaseIntakes = false, now = new Date() }: SeedOptions,
 ): void {
   if (hasMeds(database)) {
     return;
@@ -194,7 +210,10 @@ export function seedDatabase(
 
     const historyStart = toLocalDate(addDays(now, -HISTORY_DAYS));
     const versions: SeededVersion[] = [];
-    for (const intakeFixture of intakeFixtures) {
+    const seededIntakeFixtures = withShowcaseIntakes
+      ? [...intakeFixtures, ...showcaseIntakeFixtures]
+      : intakeFixtures;
+    for (const intakeFixture of seededIntakeFixtures) {
       const { medQuantities, ...intake } = intakeFixture;
       const startsOn = startsOnOf(intakeFixture, historyStart, now);
       let createdOn = historyStart;
@@ -213,9 +232,13 @@ export function seedDatabase(
         createdOn = archivedOn;
       }
 
+      const endsOn =
+        intakeFixture === endedIntakeFixture.intake
+          ? toLocalDate(addDays(now, -endedIntakeFixture.daysAgo))
+          : null;
       const version = insertVersion(
         transaction,
-        { ...intake, createdOn, startsOn },
+        { ...intake, createdOn, startsOn, endsOn },
         medQuantities,
         medIds,
       );

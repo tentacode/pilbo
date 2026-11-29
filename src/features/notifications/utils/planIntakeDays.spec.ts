@@ -40,6 +40,32 @@ describe("planIntakeDays", () => {
     ]);
   });
 
+  it("plans nothing after the end date", () => {
+    const intakeDays = planIntakeDays([{ ...DAILY, endsOn: "2026-10-16" }], new Date(2026, 9, 14));
+
+    expect(plannedDays(intakeDays)).toEqual(["2026-10-14", "2026-10-15", "2026-10-16"]);
+  });
+
+  it("skips the pause days of a cycle", () => {
+    const cycle = {
+      ...DAILY,
+      frequency: "cycle" as const,
+      days: [],
+      startsOn: "2026-10-14",
+      cycleOnDays: 2,
+      cycleOffDays: 1,
+    };
+
+    const intakeDays = planIntakeDays([cycle], new Date(2026, 9, 14));
+
+    expect(plannedDays(intakeDays).slice(0, 4)).toEqual([
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-17",
+      "2026-10-18",
+    ]);
+  });
+
   it("keeps only the intakes due on each day", () => {
     const monthly = {
       ...createIntake(9, 0),

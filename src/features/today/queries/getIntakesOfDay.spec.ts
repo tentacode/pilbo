@@ -164,6 +164,9 @@ describe("getIntakesOfDay", () => {
         frequency: morning.frequency,
         interval: morning.interval,
         startsOn: morning.startsOn,
+        endsOn: null,
+        cycleOnDays: null,
+        cycleOffDays: null,
         reminderIntervalMinutes: morning.reminderIntervalMinutes,
         sound: morning.sound,
         medQuantities: morning.medQuantities.map(({ med, quantity }) => ({

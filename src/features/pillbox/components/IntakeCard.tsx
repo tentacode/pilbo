@@ -10,7 +10,7 @@ import {
   formatIntakeAccessibilityLabel,
   formatIntakeSchedule,
 } from "@/features/pillbox/utils/formatters";
-import { formatNextIntake } from "@/features/pillbox/utils/recurrenceFormatters";
+import { formatEndsOn, formatNextIntake } from "@/features/pillbox/utils/recurrenceFormatters";
 import { pillStackLayoutOf } from "@/features/pillbox/utils/pillStack";
 import { useStyles } from "./IntakeCard.styles";
 import { IntakeMedRow } from "./IntakeMedRow";
@@ -21,7 +21,7 @@ type IntakeCardProps = {
   intake: Intake;
   nextIntakeDate: Date | null;
   now: Date;
-  onPress: () => void;
+  onPress?: () => void;
 };
 
 export function IntakeCard({ intake, nextIntakeDate, now, onPress }: IntakeCardProps) {
@@ -32,16 +32,21 @@ export function IntakeCard({ intake, nextIntakeDate, now, onPress }: IntakeCardP
   const pillStackLayout = pillStackLayoutOf(intake.medQuantities);
   const nextIntake =
     nextIntakeDate === null ? null : formatNextIntake(t, language, nextIntakeDate, now);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={formatIntakeAccessibilityLabel(t, language, intake, nextIntake)}
-      onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-    >
+  const endsOn = intake.endsOn === null ? null : formatEndsOn(t, language, intake.endsOn, now);
+  const accessibilityLabel = formatIntakeAccessibilityLabel(
+    t,
+    language,
+    intake,
+    nextIntake,
+    endsOn,
+  );
+  const content = (
+    <>
       <View style={styles.header}>
         <Text variant="time">{formatIntakeTime(intake.time)}</Text>
-        <Icon name="chevronRight" color={themeColors.inkSecondary} />
+        {onPress === undefined ? null : (
+          <Icon name="chevronRight" color={themeColors.inkSecondary} />
+        )}
       </View>
       <Text variant="small" tone="secondary" style={styles.schedule}>
         {formatIntakeSchedule(t, language, intake)}
@@ -49,6 +54,11 @@ export function IntakeCard({ intake, nextIntakeDate, now, onPress }: IntakeCardP
       {nextIntake === null ? null : (
         <Text variant="small" tone="secondary">
           {nextIntake}
+        </Text>
+      )}
+      {endsOn === null ? null : (
+        <Text variant="small" tone="secondary">
+          {endsOn}
         </Text>
       )}
       <View style={styles.meds}>
@@ -60,6 +70,23 @@ export function IntakeCard({ intake, nextIntakeDate, now, onPress }: IntakeCardP
           />
         ))}
       </View>
+    </>
+  );
+  if (onPress === undefined) {
+    return (
+      <View accessible accessibilityLabel={accessibilityLabel} style={styles.card}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+    >
+      {content}
     </Pressable>
   );
 }

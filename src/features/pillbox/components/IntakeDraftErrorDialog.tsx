@@ -20,6 +20,10 @@ function errorTextsOf(
       title: t("Quantité à vérifier"),
       message: t("Chaque quantité doit aller de 1 à 10."),
     },
+    endsBeforeStart: {
+      title: t("Date de fin à vérifier"),
+      message: t("Essayez une date de fin après la date de début."),
+    },
   };
 }
 

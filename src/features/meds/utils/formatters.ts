@@ -104,10 +104,16 @@ export function formatTakingSummary(
 
 export function formatMedIntakeDetails(
   t: TFunction<"meds">,
-  { intake, days, medId }: { intake: Intake; days: string; medId: string },
+  {
+    intake,
+    days,
+    medId,
+    isEnded = false,
+  }: { intake: Intake; days: string; medId: string; isEnded?: boolean },
 ): string {
   const quantity = intake.medQuantities.find(({ med }) => med.id === medId)?.quantity ?? 0;
-  return t("{{days}} · {{pills}}", { days, pills: formatPillCount(t, quantity) });
+  const details = t("{{days}} · {{pills}}", { days, pills: formatPillCount(t, quantity) });
+  return isEnded ? t("Prise terminée · {{details}}", { details }) : details;
 }
 
 export function formatTakenAnnouncement(t: TFunction<"meds">, med: Med, takenAt: string): string {

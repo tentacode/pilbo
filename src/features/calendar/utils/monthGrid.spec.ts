@@ -16,6 +16,9 @@ function version(changes: Partial<IntakeVersion> = {}): IntakeVersion {
     frequency: "daily",
     interval: 1,
     startsOn: "2026-09-01",
+    endsOn: null,
+    cycleOnDays: null,
+    cycleOffDays: null,
     createdOn: "2026-09-01",
     archivedOn: null,
     ...changes,
@@ -105,6 +108,49 @@ describe("computeMonthDays", () => {
     expect(statusOn(days, 15)).toBe("missed");
     expect(statusOn(days, 16)).toBe("none");
     expect(statusOn(days, 19)).toBe("missed");
+  });
+
+  it("does not count the days after the end date nor before a relaunch as missed", () => {
+    const history: MonthHistory = {
+      intakeVersions: [
+        version({ endsOn: "2026-10-10", archivedOn: "2026-10-20" }),
+        version({ id: "relaunched", startsOn: "2026-10-20", createdOn: "2026-10-20" }),
+      ],
+      intakeLogs: [],
+    };
+
+    const days = computeMonthDays(history, OCTOBER, NOW, "2026-09-01");
+
+    expect(statusOn(days, 10)).toBe("missed");
+    expect(statusOn(days, 11)).toBe("none");
+    expect(statusOn(days, 19)).toBe("none");
+    expect(statusOn(days, 20)).toBe("missed");
+  });
+
+  it("does not count the pause days of a cycle as missed", () => {
+    const history: MonthHistory = {
+      intakeVersions: [
+        version({
+          days: [],
+          frequency: "cycle",
+          startsOn: "2026-10-01",
+          cycleOnDays: 3,
+          cycleOffDays: 2,
+        }),
+      ],
+      intakeLogs: [],
+    };
+
+    const days = computeMonthDays(history, OCTOBER, NOW, "2026-09-01");
+
+    expect([1, 2, 3, 4, 5, 6].map((day) => statusOn(days, day))).toEqual([
+      "missed",
+      "missed",
+      "missed",
+      "none",
+      "none",
+      "missed",
+    ]);
   });
 
   it("only looks at handled or late intakes today", () => {

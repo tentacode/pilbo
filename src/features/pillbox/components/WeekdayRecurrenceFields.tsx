@@ -11,6 +11,7 @@ import {
 import { weeklyPreviewOf } from "@/features/pillbox/utils/weeklyPreview";
 import { FormSection } from "./FormSection";
 import { StartsOnField } from "./StartsOnField";
+import { WeekdayChecklist } from "./WeekdayChecklist";
 import { WeekdayPicker } from "./WeekdayPicker";
 import { WeeklyPreview } from "./WeeklyPreview";
 
@@ -41,7 +42,11 @@ export function WeekdayRecurrenceFields({
   return (
     <>
       <FormSection label={t("Quels jours ?")}>
-        <WeekdayPicker selectedDays={recurrence.days} onDayPress={onDayPress} />
+        {isWeekly ? (
+          <WeekdayPicker selectedDays={recurrence.days} onDayPress={onDayPress} />
+        ) : (
+          <WeekdayChecklist selectedDays={recurrence.days} onDayPress={onDayPress} />
+        )}
       </FormSection>
       {isWeekly ? (
         <>

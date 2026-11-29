@@ -6,7 +6,7 @@ Envoyer « Pilbo » aux testeurs : TestFlight (iOS) et test fermé du Play Store
 
 - [ ] `make tests` passe (lint, prettier, TypeScript, traductions, Jest, audit).
 - [ ] `make test-e2e` (simulateur iOS) et `make android-test-e2e` (émulateur Android).
-- [ ] Migration : une seule migration « en cours », qui conserve les données des testeurs (voir « Règle des migrations » dans `docs/database.md`).
+- [ ] Migrations : chacune conserve les données des testeurs (voir « Règle des migrations » dans `docs/database.md`).
 - [ ] « Pilbo » en Release sur les téléphones (`make build-release`, `make android-build-release BUILD_NUMBER=<versionCode du Play Store + 1>`) : l'app s'ouvre sur les données existantes.
 
 ## 2. Version
@@ -43,4 +43,3 @@ make android-beta
 - [ ] Revues acceptées : TestFlight dans App Store Connect, test fermé dans la Play Console.
 - [ ] Mise à jour installée sur les téléphones par TestFlight et le Play Store : les données sont conservées.
 - [ ] Testeurs Android prévenus par un message au groupe `pilbo-beta` (le Play Store ne les prévient pas). TestFlight prévient ses testeurs tout seul.
-- [ ] La migration envoyée est désormais figée.

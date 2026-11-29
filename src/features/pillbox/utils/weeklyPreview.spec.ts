@@ -9,6 +9,9 @@ describe("weeklyPreviewOf", () => {
         frequency: "weekly",
         interval: 2,
         startsOn: "2026-11-04",
+        endsOn: null,
+        cycleOnDays: null,
+        cycleOffDays: null,
         days: ["monday", "wednesday", "friday"],
       },
       new Date(2026, 10, 2),
@@ -30,7 +33,15 @@ describe("weeklyPreviewOf", () => {
 
   it("starts from the current week when the start date is past", () => {
     const [firstWeek] = weeklyPreviewOf(
-      { frequency: "weekly", interval: 3, startsOn: "2026-10-01", days: ["monday"] },
+      {
+        frequency: "weekly",
+        interval: 3,
+        startsOn: "2026-10-01",
+        endsOn: null,
+        cycleOnDays: null,
+        cycleOffDays: null,
+        days: ["monday"],
+      },
       new Date(2026, 10, 20),
     );
 

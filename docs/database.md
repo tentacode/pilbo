@@ -52,9 +52,9 @@ sql.d.ts                // import des fichiers .sql (migrations)
 
 Les testeurs TestFlight et Play Store ont de vraies données : aucune perte n'est acceptable.
 
-- Une migration déjà envoyée (TestFlight, App Store ou Play Store, test ou production) est **figée** : ne jamais la modifier ni la supprimer.
-- Entre deux envois, tous les changements de schéma locaux vont dans **une seule migration « en cours »**. On peut la supprimer et la régénérer librement (`make db-generate`), en réinstallant l'app localement, sans compatibilité.
-- Avant `make testflight` et `make android-beta`, cette migration doit préserver les données des testeurs (conversion des données existantes si besoin).
+- Chaque changement de schéma crée une **nouvelle migration** (`make db-generate`).
+- On ne modifie ni ne supprime **jamais** une migration existante.
+- Chaque migration conserve les données existantes (conversion des données si besoin).
 - Même logique pour les réglages persistés (kv-store) : un changement de format envoyé doit relire l'ancien.
 
 ## Écrire une requête
@@ -155,40 +155,47 @@ Format de `design` (`src/domain/med.ts`) :
 
 ### `intake`
 
-| Colonne                     | Type                    | Contraintes                             |
-| --------------------------- | ----------------------- | --------------------------------------- |
-| `id`                        | text (UUID)             | clé primaire                            |
-| `hour`                      | integer                 | obligatoire (0–23)                      |
-| `minute`                    | integer                 | obligatoire (0–59)                      |
-| `days`                      | text (JSON `Weekday[]`) | obligatoire, ignoré en `monthly`        |
-| `frequency`                 | text                    | obligatoire, `"daily"` par défaut       |
-| `interval`                  | integer                 | obligatoire, `1` par défaut             |
-| `starts_on`                 | text                    | obligatoire, date locale (`2026-11-02`) |
-| `reminder_interval_minutes` | integer                 | obligatoire                             |
-| `sound`                     | text                    | obligatoire, `"beep"` par défaut        |
-| `is_archived`               | integer (booléen)       | obligatoire, `false` par défaut         |
-| `created_on`                | text                    | obligatoire, date locale (`2026-10-24`) |
-| `archived_on`               | text                    | facultatif, date locale                 |
+| Colonne                     | Type                    | Contraintes                                   |
+| --------------------------- | ----------------------- | --------------------------------------------- |
+| `id`                        | text (UUID)             | clé primaire                                  |
+| `hour`                      | integer                 | obligatoire (0–23)                            |
+| `minute`                    | integer                 | obligatoire (0–59)                            |
+| `days`                      | text (JSON `Weekday[]`) | obligatoire, ignoré en `monthly`/`cycle`      |
+| `frequency`                 | text                    | obligatoire, `"daily"` par défaut             |
+| `interval`                  | integer                 | obligatoire, `1` par défaut                   |
+| `starts_on`                 | text                    | obligatoire, date locale (`2026-11-02`)       |
+| `ends_on`                   | text                    | facultatif, date locale (dernier jour inclus) |
+| `cycle_on_days`             | integer                 | facultatif, utilisé en `cycle`                |
+| `cycle_off_days`            | integer                 | facultatif, utilisé en `cycle`                |
+| `reminder_interval_minutes` | integer                 | obligatoire                                   |
+| `sound`                     | text                    | obligatoire, `"beep"` par défaut              |
+| `is_archived`               | integer (booléen)       | obligatoire, `false` par défaut               |
+| `created_on`                | text                    | obligatoire, date locale (`2026-10-24`)       |
+| `archived_on`               | text                    | facultatif, date locale                       |
 
 Une ligne `intake` est une **version** de prise, valable sur `[created_on, archived_on[` (historique exact pour le calendrier) :
 
 - Création : `created_on` = aujourd'hui.
 - Archivage : `is_archived` et `archived_on` = aujourd'hui.
-- Modification de l'heure, des jours, de la récurrence (`frequency`, `interval`, `starts_on`), des médicaments ou des quantités d'une prise qui a des logs **avant aujourd'hui** (`saveIntake`) : l'ancienne version est archivée, une nouvelle est créée (`created_on` = aujourd'hui, même `starts_on`) et les logs du jour passent sur la nouvelle. Sinon (pas de log passé, ou seuls l'intervalle de rappel ou le son changent) : modification sur place.
+- Modification de l'heure, des jours, de la récurrence (`frequency`, `interval`, `starts_on`, `ends_on`, `cycle_on_days`, `cycle_off_days`), des médicaments ou des quantités d'une prise qui a des logs **avant aujourd'hui** (`saveIntake`) : l'ancienne version est archivée, une nouvelle est créée (`created_on` = aujourd'hui, même `starts_on`) et les logs du jour passent sur la nouvelle. Sinon (pas de log passé, ou seuls l'intervalle de rappel ou le son changent) : modification sur place.
 - Son des rappels (`sound`) : clé de `NOTIFICATION_SOUNDS` (`src/domain/sound.ts`), c'est-à-dire le nom du fichier sans extension (`chime`), ou `vibration` pour « Vibration seule ». Une valeur inconnue est relue comme `beep` (`toNotificationSound`). « Appliquer à toutes les prises » depuis les réglages (`setAllActiveIntakesSound`) modifie sur place les prises non archivées.
 - Récurrence (migration `0003_intake_recurrence`, les prises existantes sont passées en `daily`, `interval` 1, `starts_on` = `created_on`) :
   - `frequency` : `daily` (jours de `days`), `weekly` (jours de `days`, une semaine sur `interval` : 2, 3 ou 4) ou `monthly` (un mois sur `interval` : 1, 2, 3 ou 6).
-  - « Tous les jours » = `daily` avec les 7 jours ; tout le reste est affiché « Personnalisé ».
+  - `cycle` (migration `0004_intake_end_and_cycle`) : `cycle_on_days` jours de prise, puis `cycle_off_days` jours de pause, en boucle à partir de `starts_on`. Valeurs nulles relues comme 21 et 7.
+  - « Tous les jours » = `daily` avec les 7 jours.
+- Date de fin (`ends_on`, migration `0004_intake_end_and_cycle`, nulle pour les prises existantes) : après ce jour, la prise n'est plus prévue (`isIntakeDueOn`). Elle reste active (non archivée) et s'affiche dans la section « Terminées » du Pilulier (`isIntakeEnded`).
+  - Relance (`saveIntake`) : une prise terminée dont la date de fin est effacée ou repoussée est toujours versionnée, même sans log passé. La nouvelle version a `created_on` = `starts_on` = aujourd'hui, pour ne pas compter d'oubli entre la fin et la relance.
 - Prises prévues un jour D (`getIntakesOfDay`) : en SQL, `created_on ≤ D` et `archived_on` nul ou `> D` ; puis en TypeScript, `isIntakeDueOn(intake, D)` (`src/domain/recurrence.ts`). Une prise archivée aujourd'hui n'apparaît donc plus aujourd'hui.
 
 #### Règle « prise prévue un jour D » (`isIntakeDueOn`, à reproduire en Swift pour le widget)
 
 Calcul sur des dates locales (année, mois, jour), jamais en millisecondes d'heure locale (changements d'heure).
 
-1. D avant `starts_on` : non prévue.
+1. D avant `starts_on`, ou après `ends_on` (s'il y en a une) : non prévue.
 2. `daily` : jour de la semaine de D dans `days`.
 3. `weekly` : semaines du lundi au dimanche. Écart en semaines entre le lundi de la semaine de `starts_on` et le lundi de la semaine de D ; prévue si écart % `interval` = 0 et jour de la semaine de D dans `days`.
 4. `monthly` : jour du mois de `starts_on`, ramené au dernier jour du mois si le mois est plus court (31 → 30, 28 ou 29 février). Prévue si D est ce jour et si (écart en mois entre `starts_on` et D) % `interval` = 0.
+5. `cycle` : écart en jours entre `starts_on` et D ; prévue si écart % (`cycle_on_days` + `cycle_off_days`) < `cycle_on_days`.
 
 ### `intake_med`
 

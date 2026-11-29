@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 
 import { type IntakeRecurrence, type Weekday, WEEKDAYS, weekdayOf } from "@/domain/intake";
 import { addDays, fromLocalDate, toLocalDate } from "@/domain/intakeLog";
+import { cycleDaysOf } from "@/domain/recurrence";
 import {
   capitalize,
   formatDayAndMonth,
@@ -14,6 +15,7 @@ import {
 } from "@/shared/i18n/formatters";
 import type { Language } from "@/shared/i18n/resources";
 
+import type { CyclePeriod } from "./cyclePreview";
 import type { PreviewWeek } from "./weeklyPreview";
 
 const FIRST_SHORTENED_DAY_OF_MONTH = 29;
@@ -75,11 +77,23 @@ export function formatStartDayOfMonth(startsOn: string, language: Language): str
   return formatDayOfMonth(fromLocalDate(startsOn).getDate(), language);
 }
 
+export function formatCycleRecurrence(
+  t: TFunction<"pillbox">,
+  recurrence: IntakeRecurrence,
+): string {
+  const { onDays, offDays } = cycleDaysOf(recurrence);
+  return t("{{onDays}}, puis {{offDays}}", {
+    onDays: t("{{count}} jours de prise", { count: onDays }),
+    offDays: t("{{count}} jours de pause", { count: offDays }),
+  });
+}
+
 export function formatRecurrence(
   t: TFunction<"pillbox">,
   language: Language,
-  { frequency, interval, startsOn, days }: IntakeRecurrence,
+  recurrence: IntakeRecurrence,
 ): string {
+  const { frequency, interval, startsOn, days } = recurrence;
   switch (frequency) {
     case "daily":
       return formatWeekdays(t, language, days);
@@ -87,6 +101,8 @@ export function formatRecurrence(
       return formatWeeklyRecurrence(t, formatWeekdays(t, language, days), interval);
     case "monthly":
       return formatMonthlyRecurrence(t, formatStartDayOfMonth(startsOn, language), interval);
+    case "cycle":
+      return formatCycleRecurrence(t, recurrence);
   }
 }
 
@@ -110,6 +126,42 @@ export function formatNextIntake(
     return t("Prochaine : demain");
   }
   return t("Prochaine : {{date}}", { date: formatDueDate(date, today, language) });
+}
+
+export function formatCycleDayCount(t: TFunction<"pillbox">, days: number): string {
+  return t("{{count}} jours", { count: days });
+}
+
+export function formatEndsOnValue(
+  t: TFunction<"pillbox">,
+  language: Language,
+  endsOn: string | null,
+): string {
+  return endsOn === null
+    ? t("Pas de date de fin")
+    : formatShortWeekdayDayAndMonth(fromLocalDate(endsOn), language);
+}
+
+export function formatEndsOnAccessibilityLabel(
+  t: TFunction<"pillbox">,
+  language: Language,
+  endsOn: string | null,
+  today: Date,
+): string {
+  return endsOn === null
+    ? t("Jusqu'à quand ? Pas de date de fin")
+    : t("Jusqu'à quand ? Jusqu'au {{date}}", {
+        date: formatDueDate(fromLocalDate(endsOn), today, language),
+      });
+}
+
+export function formatEndsOn(
+  t: TFunction<"pillbox">,
+  language: Language,
+  endsOn: string,
+  today: Date,
+): string {
+  return t("Jusqu'au {{date}}", { date: formatDueDate(fromLocalDate(endsOn), today, language) });
 }
 
 export function formatStartsOn(
@@ -172,14 +224,47 @@ function formatShortMonth(date: Date, language: Language): string {
   return new Intl.DateTimeFormat(language, { month: "short" }).format(date);
 }
 
-export function formatWeekRange(monday: Date, language: Language): string {
-  const sunday = addDays(monday, DAYS_PER_WEEK - 1);
-  if (monday.getMonth() !== sunday.getMonth()) {
-    return `${formatShortDayAndMonth(monday, language)}–${formatShortDayAndMonth(sunday, language)}`;
+export function formatDateRange(start: Date, end: Date, language: Language): string {
+  if (toLocalDate(start) === toLocalDate(end)) {
+    return formatShortDayAndMonth(start, language);
   }
-  const days = `${monday.getDate()}–${sunday.getDate()}`;
-  const month = formatShortMonth(monday, language);
+  if (start.getMonth() !== end.getMonth()) {
+    return `${formatShortDayAndMonth(start, language)}–${formatShortDayAndMonth(end, language)}`;
+  }
+  const days = `${start.getDate()}–${end.getDate()}`;
+  const month = formatShortMonth(start, language);
   return language === "fr" ? `${days} ${month}` : `${month} ${days}`;
+}
+
+export function formatWeekRange(monday: Date, language: Language): string {
+  return formatDateRange(monday, addDays(monday, DAYS_PER_WEEK - 1), language);
+}
+
+function formatCyclePeriod(
+  t: TFunction<"pillbox">,
+  language: Language,
+  { isOn, start, end }: CyclePeriod,
+): string {
+  const startDate = formatDayAndMonth(start, language);
+  const endDate = formatDayAndMonth(end, language);
+  if (startDate === endDate) {
+    return isOn
+      ? t("Prise le {{date}}", { date: startDate })
+      : t("Pause le {{date}}", { date: startDate });
+  }
+  return isOn
+    ? t("Prise du {{start}} au {{end}}", { start: startDate, end: endDate })
+    : t("Pause du {{start}} au {{end}}", { start: startDate, end: endDate });
+}
+
+export function formatCyclePreviewAccessibilityLabel(
+  t: TFunction<"pillbox">,
+  language: Language,
+  periods: CyclePeriod[],
+): string {
+  return t("Aperçu : {{periods}}", {
+    periods: periods.map((period) => formatCyclePeriod(t, language, period)).join(". "),
+  });
 }
 
 function formatPreviewWeek(

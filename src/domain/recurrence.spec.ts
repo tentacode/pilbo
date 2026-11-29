@@ -1,6 +1,6 @@
 import { type IntakeRecurrence, WEEKDAYS } from "./intake";
 import { toLocalDate } from "./intakeLog";
-import { isIntakeDueOn, nextDueDate, nextDueDates } from "./recurrence";
+import { isIntakeDueOn, isIntakeEnded, nextDueDate, nextDueDates } from "./recurrence";
 
 function dueDatesBetween(recurrence: IntakeRecurrence, from: Date, to: Date): string[] {
   const dueDates: string[] = [];
@@ -20,6 +20,9 @@ const everyDay: IntakeRecurrence = {
   frequency: "daily",
   interval: 1,
   startsOn: "2026-11-02",
+  endsOn: null,
+  cycleOnDays: null,
+  cycleOffDays: null,
   days: [...WEEKDAYS],
 };
 
@@ -43,6 +46,9 @@ describe("isIntakeDueOn", () => {
       frequency: "weekly",
       interval: 2,
       startsOn: "2026-11-04",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       days: ["monday", "wednesday", "friday"],
     };
 
@@ -60,6 +66,9 @@ describe("isIntakeDueOn", () => {
       frequency: "weekly",
       interval: 3,
       startsOn: "2026-11-02",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       days: ["monday"],
     };
 
@@ -82,6 +91,9 @@ describe("isIntakeDueOn", () => {
       frequency: "weekly",
       interval: 2,
       startsOn: "2026-12-21",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       days: ["thursday"],
     };
 
@@ -97,6 +109,9 @@ describe("isIntakeDueOn", () => {
       frequency: "weekly",
       interval: 2,
       startsOn: "2026-03-23",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       days: ["sunday"],
     };
 
@@ -112,6 +127,9 @@ describe("isIntakeDueOn", () => {
       frequency: "monthly",
       interval: 1,
       startsOn: "2026-01-31",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       days: [],
     };
 
@@ -129,6 +147,9 @@ describe("isIntakeDueOn", () => {
       frequency: "monthly",
       interval: 1,
       startsOn: "2027-12-30",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       days: [],
     };
 
@@ -142,6 +163,9 @@ describe("isIntakeDueOn", () => {
       frequency: "monthly",
       interval: 6,
       startsOn: "2026-11-02",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       days: [],
     };
 
@@ -157,6 +181,9 @@ describe("isIntakeDueOn", () => {
       frequency: "monthly",
       interval: 2,
       startsOn: "2026-11-02",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       days: ["tuesday"],
     };
 
@@ -170,6 +197,9 @@ describe("nextDueDate", () => {
     frequency: "weekly",
     interval: 2,
     startsOn: "2026-11-02",
+    endsOn: null,
+    cycleOnDays: null,
+    cycleOffDays: null,
     days: ["monday", "friday"],
   };
 
@@ -206,6 +236,9 @@ describe("nextDueDates", () => {
       frequency: "monthly",
       interval: 1,
       startsOn: "2026-11-30",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       days: [],
     };
 
@@ -222,6 +255,9 @@ describe("nextDueDates", () => {
       frequency: "monthly",
       interval: 6,
       startsOn: "2026-11-10",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       days: [],
     };
 
@@ -238,6 +274,9 @@ describe("nextDueDates", () => {
       frequency: "monthly",
       interval: 6,
       startsOn: "2025-08-31",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       days: [],
     };
 
@@ -254,6 +293,9 @@ describe("nextDueDates", () => {
       frequency: "weekly",
       interval: 4,
       startsOn: "2026-11-02",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       days: ["monday"],
     };
 
@@ -270,9 +312,84 @@ describe("nextDueDates", () => {
       frequency: "weekly",
       interval: 4,
       startsOn: "2026-11-02",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       days: [],
     };
 
     expect(nextDueDates(recurrence, new Date(2026, 10, 20), 4)).toEqual([]);
+  });
+});
+
+describe("end date", () => {
+  const until: IntakeRecurrence = { ...everyDay, endsOn: "2026-11-05" };
+
+  it("is due up to the end date included", () => {
+    expect(dueDatesBetween(until, new Date(2026, 10, 3), new Date(2026, 10, 8))).toEqual([
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+    ]);
+  });
+
+  it("has no next intake after the end date", () => {
+    expect(nextDueDates(until, new Date(2026, 10, 4), 5).map(toLocalDate)).toEqual([
+      "2026-11-04",
+      "2026-11-05",
+    ]);
+    expect(nextDueDate(until, new Date(2026, 10, 6), false)).toBeNull();
+  });
+
+  it("is ended only after the end date", () => {
+    expect(isIntakeEnded(until, new Date(2026, 10, 5, 23, 0))).toBe(false);
+    expect(isIntakeEnded(until, new Date(2026, 10, 6))).toBe(true);
+    expect(isIntakeEnded(everyDay, new Date(2030, 0, 1))).toBe(false);
+  });
+});
+
+describe("cycle", () => {
+  const cycle: IntakeRecurrence = {
+    ...everyDay,
+    frequency: "cycle",
+    days: [],
+    cycleOnDays: 3,
+    cycleOffDays: 2,
+  };
+
+  it("alternates intake days and pause days from the start date", () => {
+    expect(dueDatesBetween(cycle, new Date(2026, 10, 1), new Date(2026, 10, 12))).toEqual([
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-07",
+      "2026-11-08",
+      "2026-11-09",
+      "2026-11-12",
+    ]);
+  });
+
+  it("finds the next intake after a pause", () => {
+    expect(toLocalDate(nextDueDate(cycle, new Date(2026, 10, 5), false) as Date)).toBe(
+      "2026-11-07",
+    );
+  });
+
+  it("uses 21 days on and 7 days off by default", () => {
+    const defaultCycle: IntakeRecurrence = { ...cycle, cycleOnDays: null, cycleOffDays: null };
+
+    expect(isIntakeDueOn(defaultCycle, new Date(2026, 10, 22))).toBe(true);
+    expect(isIntakeDueOn(defaultCycle, new Date(2026, 10, 23))).toBe(false);
+    expect(isIntakeDueOn(defaultCycle, new Date(2026, 10, 30))).toBe(true);
+  });
+
+  it("stops at the end date", () => {
+    expect(
+      dueDatesBetween(
+        { ...cycle, endsOn: "2026-11-07" },
+        new Date(2026, 10, 1),
+        new Date(2026, 10, 12),
+      ),
+    ).toEqual(["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-07"]);
   });
 });

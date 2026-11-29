@@ -1,4 +1,9 @@
-import { type IntakeRecurrence, weekdayOf } from "./intake";
+import {
+  DEFAULT_CYCLE_OFF_DAYS,
+  DEFAULT_CYCLE_ON_DAYS,
+  type IntakeRecurrence,
+  weekdayOf,
+} from "./intake";
 import { addDays, fromLocalDate, toLocalDate } from "./intakeLog";
 
 const DAYS_PER_WEEK = 7;
@@ -41,9 +46,35 @@ export function monthlyDayOf(startsOn: string, date: Date): number {
   return Math.min(fromLocalDate(startsOn).getDate(), daysInMonthOf(date));
 }
 
+export function cycleDaysOf({ cycleOnDays, cycleOffDays }: IntakeRecurrence): {
+  onDays: number;
+  offDays: number;
+} {
+  return {
+    onDays: cycleOnDays ?? DEFAULT_CYCLE_ON_DAYS,
+    offDays: cycleOffDays ?? DEFAULT_CYCLE_OFF_DAYS,
+  };
+}
+
+export function isCycleOnDay(recurrence: IntakeRecurrence, date: Date): boolean {
+  const { onDays, offDays } = cycleDaysOf(recurrence);
+  const elapsedDays =
+    calendarDayNumber(date) - calendarDayNumber(fromLocalDate(recurrence.startsOn));
+  return elapsedDays % (onDays + offDays) < onDays;
+}
+
+export function hasDueDays({ frequency, days }: IntakeRecurrence): boolean {
+  return frequency === "monthly" || frequency === "cycle" || days.length > 0;
+}
+
+export function isIntakeEnded({ endsOn }: IntakeRecurrence, today: Date): boolean {
+  return endsOn !== null && endsOn < toLocalDate(today);
+}
+
 export function isIntakeDueOn(recurrence: IntakeRecurrence, date: Date): boolean {
-  const { frequency, interval, startsOn, days } = recurrence;
-  if (toLocalDate(date) < startsOn) {
+  const { frequency, interval, startsOn, endsOn, days } = recurrence;
+  const localDate = toLocalDate(date);
+  if (localDate < startsOn || (endsOn !== null && localDate > endsOn)) {
     return false;
   }
   switch (frequency) {
@@ -56,6 +87,8 @@ export function isIntakeDueOn(recurrence: IntakeRecurrence, date: Date): boolean
         monthsBetween(fromLocalDate(startsOn), date) % interval === 0 &&
         date.getDate() === monthlyDayOf(startsOn, date)
       );
+    case "cycle":
+      return isCycleOnDay(recurrence, date);
   }
 }
 
@@ -63,7 +96,8 @@ function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-function periodDaysOf({ frequency, interval }: IntakeRecurrence): number {
+function periodDaysOf(recurrence: IntakeRecurrence): number {
+  const { frequency, interval } = recurrence;
   switch (frequency) {
     case "daily":
       return DAYS_PER_WEEK;
@@ -71,6 +105,10 @@ function periodDaysOf({ frequency, interval }: IntakeRecurrence): number {
       return DAYS_PER_WEEK * interval;
     case "monthly":
       return MAXIMUM_DAYS_PER_MONTH * interval;
+    case "cycle": {
+      const { onDays, offDays } = cycleDaysOf(recurrence);
+      return onDays + offDays;
+    }
   }
 }
 
@@ -83,7 +121,12 @@ export function nextDueDates(recurrence: IntakeRecurrence, from: Date, count: nu
   const startsOn = fromLocalDate(recurrence.startsOn);
   let day = startOfDay(from < startsOn ? startsOn : from);
   const searchLimitDays = searchLimitDaysOf(recurrence, count);
-  for (let index = 0; index < searchLimitDays && dueDates.length < count; index++) {
+  const endsOn = recurrence.endsOn === null ? null : fromLocalDate(recurrence.endsOn);
+  for (
+    let index = 0;
+    index < searchLimitDays && dueDates.length < count && (endsOn === null || day <= endsOn);
+    index++
+  ) {
     if (isIntakeDueOn(recurrence, day)) {
       dueDates.push(day);
     }

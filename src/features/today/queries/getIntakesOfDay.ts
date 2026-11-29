@@ -8,6 +8,7 @@ import { intakeMedTable, intakeTable, medTable } from "@/shared/database/schema"
 import type { Database } from "@/shared/database/types";
 
 import {
+  intakeRecurrenceColumns,
   type IntakeRecurrenceRecord,
   toIntakeRecurrence,
 } from "@/features/pillbox/queries/intakeRecord";
@@ -34,10 +35,7 @@ export function getIntakeVersionsOn(database: Database, date: Date): Intake[] {
       ${intakeTable.id} AS intakeId,
       ${intakeTable.hour} AS hour,
       ${intakeTable.minute} AS minute,
-      ${intakeTable.days} AS days,
-      ${intakeTable.frequency} AS frequency,
-      ${intakeTable.interval} AS interval,
-      ${intakeTable.startsOn} AS startsOn,
+      ${intakeRecurrenceColumns},
       ${intakeTable.reminderIntervalMinutes} AS reminderIntervalMinutes,
       ${intakeTable.sound} AS sound,
       ${medTable.id} AS medId,

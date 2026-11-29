@@ -19,26 +19,24 @@ export function IntakeRecurrenceRow({ recurrence, nextIntake, onPress }: IntakeR
   const themeColors = useThemeColors();
   const { t } = useTranslation("pillbox");
   return (
-    <View style={styles.container}>
-      <FormGroup>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={nextIntake === null ? recurrence : `${recurrence}. ${nextIntake}`}
-          accessibilityHint={t("Ouvre le choix des jours de prise")}
-          onPress={onPress}
-          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-        >
-          <View style={styles.texts}>
-            <Text variant="bodyBold">{recurrence}</Text>
-            {nextIntake === null ? null : (
-              <Text variant="small" tone="secondary">
-                {nextIntake}
-              </Text>
-            )}
-          </View>
-          <Icon name="chevronRight" color={themeColors.inkSecondary} />
-        </Pressable>
-      </FormGroup>
-    </View>
+    <FormGroup>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={nextIntake === null ? recurrence : `${recurrence}. ${nextIntake}`}
+        accessibilityHint={t("Ouvre le choix du rythme")}
+        onPress={onPress}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      >
+        <View style={styles.texts}>
+          <Text variant="bodyBold">{recurrence}</Text>
+          {nextIntake === null ? null : (
+            <Text variant="small" tone="secondary">
+              {nextIntake}
+            </Text>
+          )}
+        </View>
+        <Icon name="chevronRight" color={themeColors.inkSecondary} />
+      </Pressable>
+    </FormGroup>
   );
 }

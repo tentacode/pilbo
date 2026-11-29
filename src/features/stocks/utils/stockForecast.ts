@@ -1,12 +1,13 @@
 import type { Intake } from "@/domain/intake";
 import { addDays, type IntakeLog, toLocalDate } from "@/domain/intakeLog";
-import { isIntakeDueOn } from "@/domain/recurrence";
+import { cycleDaysOf, hasDueDays, isIntakeDueOn } from "@/domain/recurrence";
 import type { Stock } from "@/domain/stock";
 
 export type StockStatus = "low" | "sufficient" | "noSchedule";
 
 export type StockForecast = {
   status: StockStatus;
+  coversTreatment?: boolean;
   daysLeft?: number;
   lastCoveredDate?: Date;
   lowStockDate?: Date;
@@ -42,14 +43,37 @@ function greatestCommonDivisor(first: number, second: number): number {
   return second === 0 ? first : greatestCommonDivisor(second, first % second);
 }
 
+function intakePeriodDays(intake: Intake): number {
+  switch (intake.frequency) {
+    case "weekly":
+      return DAYS_PER_WEEK * intake.interval;
+    case "cycle": {
+      const { onDays, offDays } = cycleDaysOf(intake);
+      return onDays + offDays;
+    }
+    default:
+      return DAYS_PER_WEEK;
+  }
+}
+
 function repeatingPeriodDays(intakes: Intake[]): number | null {
-  if (intakes.some(({ frequency }) => frequency === "monthly")) {
+  if (intakes.some(({ frequency, endsOn }) => frequency === "monthly" || endsOn !== null)) {
     return null;
   }
-  return intakes.reduce((period, { frequency, interval }) => {
-    const intakePeriod = frequency === "weekly" ? DAYS_PER_WEEK * interval : DAYS_PER_WEEK;
+  return intakes.reduce((period, intake) => {
+    const intakePeriod = intakePeriodDays(intake);
     return (period * intakePeriod) / greatestCommonDivisor(period, intakePeriod);
   }, DAYS_PER_WEEK);
+}
+
+function lastEndsOn(intakes: Intake[]): string | null {
+  if (intakes.some(({ endsOn }) => endsOn === null)) {
+    return null;
+  }
+  return intakes.reduce(
+    (latest, { endsOn }) => (endsOn !== null && endsOn > latest ? endsOn : latest),
+    "",
+  );
 }
 
 function periodConsumption(medId: string, intakes: Intake[], from: Date, period: number): number {
@@ -73,9 +97,7 @@ function handledIntakeIdsOf(todayIntakeLogs: IntakeLog[]): Set<string> {
 }
 
 export function isScheduled(medId: string, intakes: Intake[]): boolean {
-  return intakesOfMed(medId, intakes).some(
-    ({ frequency, days }) => frequency === "monthly" || days.length > 0,
-  );
+  return intakesOfMed(medId, intakes).some(hasDueDays);
 }
 
 export function countCoveredDays(
@@ -92,11 +114,15 @@ export function countCoveredDays(
   const medIntakes = intakesOfMed(medId, intakes);
   const period = repeatingPeriodDays(medIntakes);
   const repeatingFrom = latestStartsOn(medIntakes);
+  const endsOn = lastEndsOn(medIntakes);
   let hasSkippedPeriods = period === null;
   let remaining = quantity;
 
   for (let day = 0; day < MAXIMUM_SIMULATED_DAYS; day += 1) {
     const date = addDays(now, day);
+    if (endsOn !== null && toLocalDate(date) > endsOn) {
+      return MAXIMUM_SIMULATED_DAYS;
+    }
     if (!hasSkippedPeriods && period !== null && day > 0 && toLocalDate(date) >= repeatingFrom) {
       hasSkippedPeriods = true;
       const consumption = periodConsumption(medId, medIntakes, date, period);
@@ -128,6 +154,12 @@ export function computeStockForecast(
     return { status: stock.quantity <= 0 ? "low" : "noSchedule" };
   }
   const daysLeft = countCoveredDays(stock.quantity, stock.medId, intakes, todayIntakeLogs, now);
+  if (
+    daysLeft >= MAXIMUM_SIMULATED_DAYS &&
+    lastEndsOn(intakesOfMed(stock.medId, intakes)) !== null
+  ) {
+    return { status: "sufficient", coversTreatment: true };
+  }
   const isLow = stock.quantity <= 0 || daysLeft <= stock.lowStockDays;
   return {
     status: isLow ? "low" : "sufficient",
@@ -152,7 +184,13 @@ export function countConsumedPills(
   );
 }
 
-export function stockRatio({ daysLeft }: Pick<StockForecast, "daysLeft">): number | undefined {
+export function stockRatio({
+  daysLeft,
+  coversTreatment,
+}: Pick<StockForecast, "daysLeft" | "coversTreatment">): number | undefined {
+  if (coversTreatment === true) {
+    return 1;
+  }
   if (daysLeft === undefined) {
     return undefined;
   }

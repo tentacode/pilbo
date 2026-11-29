@@ -22,6 +22,7 @@
   "Comprimés restants": "Comprimés restants",
   "Enregistrer": "Enregistrer",
   "Indiquez une taille de boîte entre {{minimum}} et {{maximum}} comprimés.": "Indiquez une taille de boîte entre {{minimum}} et {{maximum}} comprimés.",
+  "Jusqu'à la fin du traitement": "Jusqu'à la fin du traitement",
   "Le stock de {{count}} de vos médicaments est trop bas, pensez à les renouveler._one": "Le stock d’un de vos médicaments est trop bas, pensez à le renouveler.",
   "Le stock de {{count}} de vos médicaments est trop bas, pensez à les renouveler._many": "Le stock de {{count}} de vos médicaments est trop bas, pensez à les renouveler.",
   "Le stock de {{count}} de vos médicaments est trop bas, pensez à les renouveler._other": "Le stock de {{count}} de vos médicaments est trop bas, pensez à les renouveler.",

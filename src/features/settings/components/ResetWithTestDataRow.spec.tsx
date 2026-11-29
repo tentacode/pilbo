@@ -48,7 +48,10 @@ describe("ResetWithTestDataRow", () => {
     await fireEvent.press(screen.getByRole("button", { name: ROW_NAME }));
     await fireEvent.press(screen.getByRole("button", { name: "Réinitialiser" }));
 
-    expect(resetDatabase).toHaveBeenCalledWith(database, { withLogs: true });
+    expect(resetDatabase).toHaveBeenCalledWith(database, {
+      withLogs: true,
+      withShowcaseIntakes: true,
+    });
     expect(rescheduleReminders).toHaveBeenCalledWith(database, expect.any(Date));
     expect(useOnboardingStore.getState().onboardingDone).toBe(true);
   });

@@ -32,6 +32,9 @@ function intakeAt(hour: number, quantity = 1): Intake {
     frequency: "daily",
     interval: 1,
     startsOn: "2026-10-01",
+    endsOn: null,
+    cycleOnDays: null,
+    cycleOffDays: null,
     reminderIntervalMinutes: 10,
     sound: "beep",
     medQuantities: [{ med: lithium, quantity }],
@@ -111,6 +114,14 @@ describe("meds formatters", () => {
         medId: "lithium",
       }),
     ).toBe("Tous les jours · 2 comprimés");
+    expect(
+      formatMedIntakeDetails(t, {
+        intake: intakeAt(8, 2),
+        days: "Tous les jours",
+        medId: "lithium",
+        isEnded: true,
+      }),
+    ).toBe("Prise terminée · Tous les jours · 2 comprimés");
   });
 
   it("announces the taking and its cancellation", () => {

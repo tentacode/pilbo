@@ -18,7 +18,7 @@ export function ResetWithTestDataRow() {
 
   const handleReset = () => {
     setIsDialogVisible(false);
-    resetDatabase(database, { withLogs: __DEV__ });
+    resetDatabase(database, { withLogs: __DEV__, withShowcaseIntakes: true });
     rescheduleReminders(database, new Date()).catch((error: unknown) => {
       console.error(error);
     });

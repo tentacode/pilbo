@@ -1,9 +1,8 @@
 import type { Intake } from "@/domain/intake";
+import { hasDueDays } from "@/domain/recurrence";
 
 export function scheduledIntakesOf(medId: string, intakes: Intake[]): Intake[] {
   return intakes.filter(
-    ({ frequency, days, medQuantities }) =>
-      (frequency === "monthly" || days.length > 0) &&
-      medQuantities.some(({ med }) => med.id === medId),
+    (intake) => hasDueDays(intake) && intake.medQuantities.some(({ med }) => med.id === medId),
   );
 }

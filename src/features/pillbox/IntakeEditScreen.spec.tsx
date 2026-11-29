@@ -85,6 +85,11 @@ function renderScreen(intakeId?: string) {
   return render(<IntakeEditScreen />, { wrapper });
 }
 
+async function chooseRhythm(name: RegExp) {
+  await fireEvent.press(screen.getByHintText("Ouvre le choix du rythme"));
+  await fireEvent.press(screen.getByRole("radio", { name }));
+}
+
 beforeEach(() => {
   jest.restoreAllMocks();
   jest.clearAllMocks();
@@ -101,8 +106,11 @@ describe("IntakeEditScreen", () => {
       expect(screen.getByTestId("date-picker").props.modifiers).toContainEqual({
         accessibilityLabel: "Heure : 08:00",
       });
-      expect(screen.getByRole("radio", { name: "Tous les jours" })).toBeSelected();
+      expect(screen.getByRole("button", { name: "Tous les jours" })).toBeOnTheScreen();
       expect(screen.queryByText("Prochaine : aujourd'hui")).not.toBeOnTheScreen();
+      expect(
+        screen.getByRole("button", { name: "Jusqu'à quand ? Pas de date de fin" }),
+      ).toBeOnTheScreen();
       expect(screen.getByRole("radio", { name: "10 minutes" })).toBeSelected();
       expect(screen.queryByRole("button", { name: "Supprimer cette prise" })).not.toBeOnTheScreen();
     });
@@ -223,7 +231,8 @@ describe("IntakeEditScreen", () => {
       await fireEvent.press(
         screen.getByRole("button", { name: "Ajouter un comprimé de Magnésium 300 mg" }),
       );
-      await fireEvent.press(screen.getByRole("radio", { name: "Personnalisé" }));
+      await chooseRhythm(/^Certains jours/);
+      expect(router.push).toHaveBeenCalledWith("/intake/recurrence");
       await act(() => draftActions.toggleDay("sunday"));
       expect(
         screen.getByText("Lundi, mardi, mercredi, jeudi, vendredi et samedi"),
@@ -251,7 +260,7 @@ describe("IntakeEditScreen", () => {
       const [morning] = getAllIntakes(mockDatabase);
       await renderScreen(morning.id);
 
-      await fireEvent.press(screen.getByRole("radio", { name: "Personnalisé" }));
+      await chooseRhythm(/^Certains jours/);
       for (const day of WEEKDAYS) {
         await act(() => draftActions.toggleDay(day));
       }
@@ -264,9 +273,8 @@ describe("IntakeEditScreen", () => {
       const [morning] = getAllIntakes(mockDatabase);
       await renderScreen(morning.id);
 
-      await fireEvent.press(screen.getByRole("radio", { name: "Personnalisé" }));
+      await chooseRhythm(/^Un jour par mois/);
       expect(router.push).toHaveBeenCalledWith("/intake/recurrence");
-      await act(() => draftActions.setFrequency("monthly"));
       await act(() => draftActions.setStartsOn("2099-03-31"));
       await act(() => draftActions.setInterval(2));
 
@@ -277,6 +285,8 @@ describe("IntakeEditScreen", () => {
           name: "Le 31, un mois sur deux. Prochaine : mardi 31 mars 2099",
         }),
       );
+      expect(screen.getByRole("radio", { name: /^Un jour par mois/ })).toBeChecked();
+      await fireEvent.press(screen.getByRole("radio", { name: /^Un jour par mois/ }));
       expect(router.push).toHaveBeenLastCalledWith("/intake/recurrence");
       await fireEvent.press(screen.getByRole("button", { name: "Enregistrer" }));
 
@@ -291,12 +301,41 @@ describe("IntakeEditScreen", () => {
       const [morning] = getAllIntakes(mockDatabase);
       await renderScreen(morning.id);
 
-      await fireEvent.press(screen.getByRole("radio", { name: "Personnalisé" }));
-      await act(() => draftActions.setFrequency("weekly"));
-      await fireEvent.press(screen.getByRole("radio", { name: "Tous les jours" }));
+      await chooseRhythm(/^Une semaine sur deux/);
+      await chooseRhythm(/^Tous les jours/);
 
       expect(screen.queryByText(/Prochaine/)).not.toBeOnTheScreen();
       expect(mockPreventRemove.isPrevented).toBe(false);
+    });
+
+    it("saves an end date chosen in the calendar, and clears it", async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date(2026, 10, 2, 9, 0));
+      const [morning] = getAllIntakes(mockDatabase);
+      await renderScreen(morning.id);
+
+      const endsOnButton = screen.getByRole("button", {
+        name: "Jusqu'à quand ? Pas de date de fin",
+      });
+      await fireEvent.press(endsOnButton);
+      expect(endsOnButton).toBeExpanded();
+      await fireEvent.press(screen.getByRole("button", { name: "Samedi 14 novembre" }));
+
+      expect(
+        screen.getByRole("button", { name: "Jusqu'à quand ? Jusqu'au samedi 14 novembre" }),
+      ).toBeOnTheScreen();
+      expect(draftActions.draft.endsOn).toBe("2026-11-14");
+
+      await fireEvent.press(screen.getByRole("button", { name: "Pas de date de fin" }));
+      expect(draftActions.draft.endsOn).toBeNull();
+      expect(screen.queryByRole("button", { name: "Samedi 14 novembre" })).not.toBeOnTheScreen();
+      expect(endsOnButton).not.toBeExpanded();
+
+      await fireEvent.press(endsOnButton);
+      await fireEvent.press(screen.getByRole("button", { name: "Samedi 14 novembre" }));
+      await fireEvent.press(screen.getByRole("button", { name: "Enregistrer" }));
+      expect(getIntakeById(mockDatabase, morning.id)?.endsOn).toBe("2026-11-14");
+      jest.useRealTimers();
     });
 
     it("archives the intake after confirmation", async () => {
@@ -344,8 +383,7 @@ describe("IntakeEditScreen", () => {
     it("discards a custom recurrence with the intake changes", async () => {
       const [morning] = getAllIntakes(mockDatabase);
       await renderScreen(morning.id);
-      await fireEvent.press(screen.getByRole("radio", { name: "Personnalisé" }));
-      await act(() => draftActions.setFrequency("weekly"));
+      await chooseRhythm(/^Une semaine sur deux/);
 
       expect(mockPreventRemove.isPrevented).toBe(true);
       await act(() => mockPreventRemove.callback?.({ data: { action: { type: "GO_BACK" } } }));
@@ -432,7 +470,8 @@ describe("IntakeEditScreen", () => {
     await renderScreen();
 
     expect(screen.getByRole("header", { name: "New intake" })).toBeOnTheScreen();
-    expect(screen.getByRole("header", { name: "Days" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Rhythm" })).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Until when?" })).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: "Repeat the reminder every" })).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Save" })).toBeOnTheScreen();
   });

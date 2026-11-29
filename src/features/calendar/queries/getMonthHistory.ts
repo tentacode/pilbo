@@ -6,6 +6,7 @@ import type { Database } from "@/shared/database/types";
 
 import type { IntakeVersion, Month } from "@/features/calendar/utils/calendarTypes";
 import {
+  intakeRecurrenceColumns,
   type IntakeRecurrenceRecord,
   toIntakeRecurrence,
 } from "@/features/pillbox/queries/intakeRecord";
@@ -33,10 +34,7 @@ export function getMonthHistory(database: Database, month: Month): MonthHistory 
       ${intakeTable.id} AS id,
       ${intakeTable.hour} AS hour,
       ${intakeTable.minute} AS minute,
-      ${intakeTable.days} AS days,
-      ${intakeTable.frequency} AS frequency,
-      ${intakeTable.interval} AS interval,
-      ${intakeTable.startsOn} AS startsOn,
+      ${intakeRecurrenceColumns},
       ${intakeTable.createdOn} AS createdOn,
       ${intakeTable.archivedOn} AS archivedOn
     FROM ${intakeTable}

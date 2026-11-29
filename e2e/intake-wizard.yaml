@@ -1,0 +1,77 @@
+appId: com.tentacode.pilbo.dev
+name: The new intake wizard creates a cycle with an end date, and starts empty without meds
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Pilulier"
+    timeout: 60000
+- tapOn: "Pilulier"
+- tapOn: "Nouvelle prise"
+- assertVisible: "Quels médicaments \\?"
+- assertNotVisible: "Continuer avec.*"
+- tapOn: "Fer 80 mg"
+- assertVisible: "Combien \\?"
+- tapOn: "Continuer avec 1 médicament"
+- assertVisible: "Quand les prenez-vous \\?"
+- tapOn: "Tous les jours"
+- tapOn: "Cycle.*"
+- assertVisible: "21 jours de prise, puis 7 jours de pause.*"
+- tapOn: "Un jour de pause de plus"
+- assertVisible: "21 jours de prise, puis 8 jours de pause.*"
+- tapOn: "OK"
+- tapOn: "Jusqu'à quand \\? Pas de date de fin"
+- tapOn: "Mois suivant.*"
+- tapOn: ".* 1er .*"
+- tapOn: "Pas de date de fin"
+- assertNotVisible: "Mois suivant.*"
+- tapOn: "Jusqu'à quand \\? Pas de date de fin"
+- tapOn: "Mois suivant.*"
+- tapOn: ".* 1er .*"
+- assertVisible: "Jusqu'à quand \\? Jusqu'au .*"
+- tapOn: "Continuer"
+- assertVisible: "Tout est bon \\?"
+- assertVisible: "Options, Facultatif"
+- tapOn: "Créer la prise"
+- scrollUntilVisible:
+    element:
+      text: "08:00\\. 21 jours de prise, puis 8 jours de pause.*Jusqu'au.*Fer 80 mg, quantité 1"
+    centerElement: true
+
+# Without any med, the first step shows its empty state
+- tapOn: "Réglages"
+- scrollUntilVisible:
+    element:
+      text: "Version.*"
+    centerElement: true
+- tapOn:
+    text: "Version.*"
+    repeat: 10
+    delay: 100
+- tapOn: "Supprimer les données"
+- tapOn: "Supprimer"
+- extendedWaitUntil:
+    visible: "Vos médicaments, regroupés en prises"
+    timeout: 10000
+- tapOn: "Continuer"
+- runFlow:
+    when:
+      visible: "Continuer"
+    commands:
+      - tapOn: "Continuer"
+- runFlow:
+    when:
+      visible: "Plus tard"
+    commands:
+      - tapOn: "Plus tard"
+- tapOn: "J'ai compris"
+- tapOn: "Créer ma première prise"
+- tapOn: "Créer une prise"
+- assertVisible: "Étape 1 sur 3"
+- assertVisible: "Aucun médicament pour l'instant"
+- tapOn: "Nouveau médicament"
+- tapOn: "Nom"
+- inputText: "Amoxicilline"
+- pressKey: Enter
+- tapOn: "Ajouter à la prise"
+- assertVisible: "Continuer avec 1 médicament"

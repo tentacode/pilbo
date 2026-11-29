@@ -4,7 +4,9 @@ import { medLogTable, medTable } from "@/shared/database/schema";
 import { createTestDatabase } from "@/shared/database/testDatabase";
 import { countRows } from "@/shared/database/testHelpers";
 
+import { getAllIntakes } from "@/features/pillbox/queries/getAllIntakes";
 import { getAllMeds } from "@/features/pillbox/queries/getAllMeds";
+import { saveIntake } from "@/features/pillbox/queries/saveIntake";
 import { getMedById } from "@/features/pillbox/queries/getMedById";
 import { getStockByMedId } from "@/features/stocks/queries/getStockByMedId";
 import { findMedId } from "@/features/stocks/queries/testStocks";
@@ -46,5 +48,33 @@ describe("archiveMed", () => {
     ]);
     expect(getMedById(database, magnesiumId)).toBeDefined();
     expect(getStockByMedId(database, magnesiumId)).toBeDefined();
+  });
+
+  it("archives a med of ended intakes only, archiving those intakes", () => {
+    const database = createTestDatabase();
+    const melatoninId = findMedId(database, "Mélatonine", "1 mg");
+    const melatoninIntakes = getAllIntakes(database).filter(({ medQuantities }) =>
+      medQuantities.some(({ med }) => med.id === melatoninId),
+    );
+    for (const intake of melatoninIntakes) {
+      saveIntake(
+        database,
+        {
+          ...intake,
+          endsOn: "2026-11-01",
+          medQuantities: intake.medQuantities.map(({ med, quantity }) => ({
+            medId: med.id,
+            quantity,
+          })),
+        },
+        NOW,
+      );
+    }
+    const intakeCount = getAllIntakes(database).length;
+
+    expect(archiveMed(database, melatoninId, NOW)).toEqual({ status: "archived" });
+
+    expect(getMedById(database, melatoninId)).toBeUndefined();
+    expect(getAllIntakes(database)).toHaveLength(intakeCount - melatoninIntakes.length);
   });
 });

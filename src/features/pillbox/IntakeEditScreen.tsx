@@ -9,9 +9,10 @@ import { nextDueDate } from "@/domain/recurrence";
 
 import { DeleteIntakeDialog } from "./components/DeleteIntakeDialog";
 import { DiscardChangesDialog } from "./components/DiscardChangesDialog";
-import { IntakeDaysField } from "./components/IntakeDaysField";
 import { IntakeDraftErrorDialog } from "./components/IntakeDraftErrorDialog";
+import { IntakeEndsOnField } from "./components/IntakeEndsOnField";
 import { IntakeMedsField } from "./components/IntakeMedsField";
+import { IntakeRhythmField } from "./components/IntakeRhythmField";
 import { IntakeSoundField } from "./components/IntakeSoundField";
 import { IntakeTimeRow } from "./components/IntakeTimeRow";
 import { ReminderIntervalField } from "./components/ReminderIntervalField";
@@ -19,7 +20,7 @@ import { useAddMedHref } from "./hooks/useAddMedHref";
 import { useIntakeActions } from "./hooks/useIntakeActions";
 import { useIntakeDraft } from "./hooks/useIntakeDraft";
 import { useModalClosing } from "./hooks/useModalClosing";
-import { recurrenceOf } from "./utils/intakeDraft";
+import { recurrenceOf, rhythmOf } from "./utils/intakeDraft";
 import { formatNextIntake, formatRecurrence } from "./utils/recurrenceFormatters";
 import { type IntakeDraftError, validateIntakeDraft } from "./utils/validators";
 import { styles } from "./IntakeEditScreen.styles";
@@ -35,6 +36,7 @@ export function IntakeEditScreen() {
   const intakeActions = useIntakeActions();
   const [draftError, setDraftError] = useState<IntakeDraftError | null>(null);
   const [isDeleteDialogVisible, setIsDeleteDialogVisible] = useState(false);
+  const [isEndsOnExpanded, setIsEndsOnExpanded] = useState(false);
   const savedIntakeId = initialDraft.intakeId;
   const language = useLanguage();
   const addMedHref = useAddMedHref();
@@ -78,21 +80,6 @@ export function IntakeEditScreen() {
       footer={<Button label={t("Enregistrer")} icon="check" onPress={handleSave} />}
     >
       <View style={styles.content}>
-        <IntakeTimeRow time={draft.time} onChange={intakeDraft.setTime} />
-        <IntakeDaysField
-          dayMode={draft.dayMode}
-          recurrence={formatRecurrence(t, language, recurrenceOf(draft))}
-          nextIntake={
-            nextIntakeDate === null ? null : formatNextIntake(t, language, nextIntakeDate, now)
-          }
-          onDayModeChange={intakeDraft.setDayMode}
-          onOpenRecurrence={() => router.push("/intake/recurrence")}
-        />
-        <ReminderIntervalField
-          minutes={draft.reminderIntervalMinutes}
-          onChange={intakeDraft.setReminderInterval}
-        />
-        <IntakeSoundField sound={draft.sound} onPress={() => router.push("/intake/sound")} />
         <IntakeMedsField
           medQuantities={draft.medQuantities}
           onEditMed={(medId) => router.push({ pathname: "/intake/med", params: { medId } })}
@@ -100,6 +87,31 @@ export function IntakeEditScreen() {
           onRemove={intakeDraft.removeMed}
           onAddMed={() => router.push(addMedHref)}
         />
+        <IntakeTimeRow time={draft.time} onChange={intakeDraft.setTime} />
+        <IntakeRhythmField
+          rhythm={rhythmOf(recurrenceOf(draft))}
+          recurrence={formatRecurrence(t, language, recurrenceOf(draft))}
+          nextIntake={
+            draft.rhythm === "everyDay" || nextIntakeDate === null
+              ? null
+              : formatNextIntake(t, language, nextIntakeDate, now)
+          }
+          onRhythmChange={intakeDraft.setRhythm}
+          onOpenRecurrence={() => router.push("/intake/recurrence")}
+        />
+        <IntakeEndsOnField
+          endsOn={draft.endsOn}
+          startsOn={draft.startsOn}
+          today={now}
+          isExpanded={isEndsOnExpanded}
+          onToggle={() => setIsEndsOnExpanded((isExpanded) => !isExpanded)}
+          onChange={intakeDraft.setEndsOn}
+        />
+        <ReminderIntervalField
+          minutes={draft.reminderIntervalMinutes}
+          onChange={intakeDraft.setReminderInterval}
+        />
+        <IntakeSoundField sound={draft.sound} onPress={() => router.push("/intake/sound")} />
         {savedIntakeId === undefined ? null : (
           <View style={styles.deleteButton}>
             <Button

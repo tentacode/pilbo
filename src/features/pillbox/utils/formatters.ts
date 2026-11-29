@@ -35,18 +35,20 @@ export function formatIntakeAccessibilityLabel(
   language: Language,
   intake: Intake,
   nextIntake: string | null,
+  endsOn: string | null = null,
 ): string {
-  const schedule =
-    nextIntake === null
-      ? t("{{days}}, rappel toutes les {{minutes}} minutes", {
-          days: t("Tous les jours"),
-          minutes: intake.reminderIntervalMinutes,
-        })
-      : `${formatRecurrence(t, language, intake)}. ${nextIntake}`;
+  const schedule = isEveryDay(intake)
+    ? t("{{days}}, rappel toutes les {{minutes}} minutes", {
+        days: t("Tous les jours"),
+        minutes: intake.reminderIntervalMinutes,
+      })
+    : formatRecurrence(t, language, intake);
   const meds = intake.medQuantities
     .map(({ med, quantity }) => formatQuantityAccessibilityLabel(t, formatMedLabel(med), quantity))
     .join(". ");
-  return `${formatIntakeTime(intake.time)}. ${schedule}. ${meds}`;
+  return [formatIntakeTime(intake.time), schedule, nextIntake, endsOn, meds]
+    .filter((part) => part !== null && part !== "")
+    .join(". ");
 }
 
 export function formatDayInitials(day: Weekday, language: Language): string {

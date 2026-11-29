@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { sortIntakeMeds } from "@/domain/intake";
 import { toLocalDate } from "@/domain/intakeLog";
+import { isIntakeEnded } from "@/domain/recurrence";
 import { database } from "@/shared/database/database";
 
 import { getMedSheetData } from "@/features/meds/queries/getMedSheetData";
@@ -26,14 +27,16 @@ export function useMedSheetData(medId: string) {
 
   return useMemo(() => {
     const { med, stock, intakes, intakeLogs, takingSummary } = storedData;
+    const ongoingIntakes = intakes.filter((intake) => !isIntakeEnded(intake, now));
     return {
       now,
       med,
       intakes: intakes.map(sortIntakeMeds),
+      ongoingIntakes,
       stockStatus:
         stock === undefined
           ? undefined
-          : { stock, forecast: computeStockForecast(stock, intakes, intakeLogs, now) },
+          : { stock, forecast: computeStockForecast(stock, ongoingIntakes, intakeLogs, now) },
       takingSummary,
       refresh,
     };

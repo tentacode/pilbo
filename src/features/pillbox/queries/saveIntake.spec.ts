@@ -53,6 +53,9 @@ function toIntakeToSave(intake: Intake, changes: Partial<IntakeToSave> = {}): In
     frequency: intake.frequency,
     interval: intake.interval,
     startsOn: intake.startsOn,
+    endsOn: intake.endsOn,
+    cycleOnDays: intake.cycleOnDays,
+    cycleOffDays: intake.cycleOffDays,
     reminderIntervalMinutes: intake.reminderIntervalMinutes,
     sound: intake.sound,
     medQuantities: intake.medQuantities.map(({ med, quantity }) => ({ medId: med.id, quantity })),
@@ -82,6 +85,9 @@ describe("saveIntake", () => {
         frequency: "weekly",
         interval: 2,
         startsOn: "2026-10-26",
+        endsOn: null,
+        cycleOnDays: null,
+        cycleOffDays: null,
         reminderIntervalMinutes: 15,
         sound: "chime",
         medQuantities: [{ medId: paracetamol.id, quantity: 2 }],
@@ -96,6 +102,9 @@ describe("saveIntake", () => {
       frequency: "weekly",
       interval: 2,
       startsOn: "2026-10-26",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       reminderIntervalMinutes: 15,
       sound: "chime",
       medQuantities: [{ med: paracetamol, quantity: 2 }],
@@ -124,6 +133,9 @@ describe("saveIntake", () => {
         frequency: "monthly",
         interval: 3,
         startsOn: "2026-10-25",
+        endsOn: null,
+        cycleOnDays: null,
+        cycleOffDays: null,
         reminderIntervalMinutes: 30,
         sound: "drop",
         medQuantities: [{ medId: paracetamol.id, quantity: 3 }],
@@ -139,6 +151,9 @@ describe("saveIntake", () => {
       frequency: "monthly",
       interval: 3,
       startsOn: "2026-10-25",
+      endsOn: null,
+      cycleOnDays: null,
+      cycleOffDays: null,
       reminderIntervalMinutes: 30,
       sound: "drop",
       medQuantities: [{ med: paracetamol, quantity: 3 }],
@@ -190,6 +205,8 @@ describe("saveIntake", () => {
     ["the frequency", () => ({ frequency: "weekly", interval: 2 })],
     ["the interval", () => ({ frequency: "monthly", interval: 1 })],
     ["the start date", () => ({ startsOn: "2026-10-26" })],
+    ["the end date", () => ({ endsOn: "2026-11-30" })],
+    ["the cycle", () => ({ frequency: "cycle", cycleOnDays: 21, cycleOffDays: 7 })],
     [
       "a quantity",
       (morning) => ({ medQuantities: [{ medId: morning.medQuantities[0].med.id, quantity: 2 }] }),
@@ -234,5 +251,68 @@ describe("saveIntake", () => {
     expect(intakeId).toBe(morning.id);
     expect(getIntakeById(database, morning.id)?.sound).toBe("shire");
     expect(countRows(database, intakeTable)).toBe(6);
+  });
+
+  it("saves the end date and the cycle", () => {
+    const database = createTestDatabase();
+    const [morning] = getAllIntakes(database);
+
+    saveIntake(
+      database,
+      toIntakeToSave(morning, {
+        frequency: "cycle",
+        cycleOnDays: 20,
+        cycleOffDays: 5,
+        endsOn: "2026-12-31",
+      }),
+      TODAY,
+    );
+
+    expect(getIntakeById(database, morning.id)).toEqual({
+      ...morning,
+      frequency: "cycle",
+      cycleOnDays: 20,
+      cycleOffDays: 5,
+      endsOn: "2026-12-31",
+    });
+  });
+
+  it("relaunches an ended intake from today, even without history", () => {
+    const database = createTestDatabase();
+    const [morning] = getAllIntakes(database);
+    const endedIntakeId = saveIntake(
+      database,
+      toIntakeToSave(morning, { endsOn: "2026-10-20" }),
+      TODAY,
+    );
+    const ended = getIntakeById(database, endedIntakeId) as Intake;
+
+    const intakeId = saveIntake(database, toIntakeToSave(ended, { endsOn: null }), TODAY);
+
+    expect(intakeId).not.toBe(endedIntakeId);
+    expect(getIntakeById(database, intakeId)).toMatchObject({
+      startsOn: "2026-10-24",
+      endsOn: null,
+    });
+    expect(readVersion(database, intakeId).createdOn).toBe("2026-10-24");
+    expect(readVersion(database, endedIntakeId)).toMatchObject({
+      archivedOn: "2026-10-24",
+      isArchived: 1,
+    });
+  });
+
+  it("updates an ended intake in place when it stays ended", () => {
+    const database = createTestDatabase();
+    const [morning] = getAllIntakes(database);
+    const endedIntakeId = saveIntake(
+      database,
+      toIntakeToSave(morning, { endsOn: "2026-10-20" }),
+      TODAY,
+    );
+    const ended = getIntakeById(database, endedIntakeId) as Intake;
+
+    const intakeId = saveIntake(database, toIntakeToSave(ended, { sound: "shire" }), TODAY);
+
+    expect(intakeId).toBe(endedIntakeId);
   });
 });

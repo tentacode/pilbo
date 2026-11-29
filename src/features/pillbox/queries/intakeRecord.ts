@@ -12,15 +12,39 @@ export type IntakeRecurrenceRecord = {
   frequency: IntakeFrequency;
   interval: number;
   startsOn: string;
+  endsOn: string | null;
+  cycleOnDays: number | null;
+  cycleOffDays: number | null;
 };
+
+export const intakeRecurrenceColumns = sql`
+  ${intakeTable.days} AS days,
+  ${intakeTable.frequency} AS frequency,
+  ${intakeTable.interval} AS interval,
+  ${intakeTable.startsOn} AS startsOn,
+  ${intakeTable.endsOn} AS endsOn,
+  ${intakeTable.cycleOnDays} AS cycleOnDays,
+  ${intakeTable.cycleOffDays} AS cycleOffDays
+`;
 
 export function toIntakeRecurrence({
   days,
   frequency,
   interval,
   startsOn,
+  endsOn,
+  cycleOnDays,
+  cycleOffDays,
 }: IntakeRecurrenceRecord): IntakeRecurrence {
-  return { days: JSON.parse(days) as Weekday[], frequency, interval, startsOn };
+  return {
+    days: JSON.parse(days) as Weekday[],
+    frequency,
+    interval,
+    startsOn,
+    endsOn,
+    cycleOnDays,
+    cycleOffDays,
+  };
 }
 
 type IntakeMedRecord = IntakeRecurrenceRecord & {
@@ -43,10 +67,7 @@ export function selectActiveIntakes(database: Database, condition: SQL = sql`1 =
       ${intakeTable.id} AS intakeId,
       ${intakeTable.hour} AS hour,
       ${intakeTable.minute} AS minute,
-      ${intakeTable.days} AS days,
-      ${intakeTable.frequency} AS frequency,
-      ${intakeTable.interval} AS interval,
-      ${intakeTable.startsOn} AS startsOn,
+      ${intakeRecurrenceColumns},
       ${intakeTable.reminderIntervalMinutes} AS reminderIntervalMinutes,
       ${intakeTable.sound} AS sound,
       ${medTable.id} AS medId,

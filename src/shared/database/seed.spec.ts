@@ -45,6 +45,46 @@ describe("seedDatabase", () => {
     expect(countRows(database, intakeTable)).toBe(6);
   });
 
+  it("adds a cycle intake and an intake ended 4 days ago with the showcase intakes", () => {
+    const database = createTestDatabase({ seed: false });
+
+    seedDatabase(database, {
+      withLogs: false,
+      withShowcaseIntakes: true,
+      now: new Date(2026, 9, 24, 7, 0),
+    });
+
+    expect(countRows(database, intakeTable)).toBe(8);
+    expect(
+      database.all(sql`
+        SELECT
+          ${intakeTable.frequency} AS frequency,
+          ${intakeTable.cycleOnDays} AS cycleOnDays,
+          ${intakeTable.cycleOffDays} AS cycleOffDays,
+          ${intakeTable.endsOn} AS endsOn,
+          ${intakeTable.startsOn} AS startsOn
+        FROM ${intakeTable}
+        WHERE ${intakeTable.frequency} = 'cycle' OR ${intakeTable.endsOn} IS NOT NULL
+        ORDER BY ${intakeTable.hour}
+      `),
+    ).toEqual([
+      {
+        frequency: "cycle",
+        cycleOnDays: 21,
+        cycleOffDays: 7,
+        endsOn: null,
+        startsOn: "2026-10-03",
+      },
+      {
+        frequency: "daily",
+        cycleOnDays: null,
+        cycleOffDays: null,
+        endsOn: "2026-10-20",
+        startsOn: "2026-09-09",
+      },
+    ]);
+  });
+
   it("generates UUIDs as identifiers", () => {
     const database = createTestDatabase();
 

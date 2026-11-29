@@ -36,6 +36,9 @@ function createIntake(
     frequency: "daily",
     interval: 1,
     startsOn: "2026-01-01",
+    endsOn: null,
+    cycleOnDays: null,
+    cycleOffDays: null,
     reminderIntervalMinutes: 10,
     sound: "beep",
     medQuantities: [{ med, quantity }],
@@ -243,5 +246,45 @@ describe("stockRatio", () => {
 
   it("has no ratio without days left", () => {
     expect(stockRatio({})).toBeUndefined();
+  });
+});
+
+describe("stock forecast with an end date or a cycle", () => {
+  it("stops the consumption after the end date", () => {
+    const intake = { ...createIntake(8, 1), endsOn: "2026-10-23" };
+
+    expect(countConsumedPills(lithium.id, 30, [intake], [], MONDAY_MORNING)).toBe(5);
+  });
+
+  it("covers the whole treatment when the stock lasts until the end date", () => {
+    const intake = { ...createIntake(8, 1), endsOn: "2026-10-23" };
+
+    expect(countCoveredDays(10, lithium.id, [intake], [], MONDAY_MORNING)).toBe(9999);
+    expect(countCoveredDays(3, lithium.id, [intake], [], MONDAY_MORNING)).toBe(3);
+  });
+
+  it("covers the whole treatment when the stock lasts until the last end date", () => {
+    const intake = { ...createIntake(8, 1), endsOn: "2026-10-23" };
+
+    expect(computeStockForecast(createStock(10), [intake], [], MONDAY_MORNING)).toEqual({
+      status: "sufficient",
+      coversTreatment: true,
+    });
+    expect(stockRatio({ coversTreatment: true })).toBe(1);
+  });
+
+  it("counts the pause days of a cycle", () => {
+    const intake: Intake = {
+      ...createIntake(8, 1, []),
+      frequency: "cycle",
+      startsOn: "2026-10-19",
+      cycleOnDays: 2,
+      cycleOffDays: 3,
+    };
+
+    expect(computeStockForecast(createStock(4), [intake], [], MONDAY_MORNING)).toMatchObject({
+      status: "sufficient",
+      daysLeft: 10,
+    });
   });
 });

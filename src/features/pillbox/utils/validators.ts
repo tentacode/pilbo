@@ -1,10 +1,12 @@
+import { hasDueDays } from "@/domain/recurrence";
+
 import type { IntakeDraft } from "./intakeDraft";
 import type { MedDraft } from "./medDraft";
 
 export const MINIMUM_MED_QUANTITY = 1;
 export const MAXIMUM_MED_QUANTITY = 10;
 
-export type IntakeDraftError = "missingMed" | "missingDay" | "invalidQuantity";
+export type IntakeDraftError = "missingMed" | "missingDay" | "invalidQuantity" | "endsBeforeStart";
 
 export function isValidMedQuantity(quantity: number): boolean {
   return (
@@ -18,8 +20,11 @@ export function validateIntakeDraft(draft: IntakeDraft): IntakeDraftError | null
   if (draft.medQuantities.length === 0) {
     return "missingMed";
   }
-  if (draft.frequency !== "monthly" && draft.days.length === 0) {
+  if (!hasDueDays(draft)) {
     return "missingDay";
+  }
+  if (draft.endsOn !== null && draft.endsOn < draft.startsOn) {
+    return "endsBeforeStart";
   }
   if (!draft.medQuantities.every(({ quantity }) => isValidMedQuantity(quantity))) {
     return "invalidQuantity";

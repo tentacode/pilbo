@@ -8,35 +8,47 @@ name: An intake can be taken one week out of two or once a month
     timeout: 60000
 - tapOn: "Pilulier"
 - tapOn: "Nouvelle prise"
-- tapOn: "Personnalisé"
-- assertVisible: "Quand prendre mes médicaments"
-- tapOn: "Semaine"
-- assertVisible: "Une semaine sur deux"
-- assertVisible: "Tous les jours, une semaine sur deux.*"
-- tapOn: "Nouvelle prise"
-- assertVisible: "Tous les jours, une semaine sur deux\\. Prochaine : aujourd'hui"
-- tapOn: "Ajouter un médicament"
+- scrollUntilVisible:
+    element:
+      text: "Nouveau médicament"
+    centerElement: true
 - tapOn: "Nouveau médicament"
 - tapOn: "Nom"
 - inputText: "Ibuprofène"
+- pressKey: Enter
 - tapOn: "Ajouter à la prise"
-- tapOn: "Enregistrer"
+- tapOn: "Continuer avec 1 médicament"
+- tapOn: "Tous les jours"
+- tapOn: "Une semaine sur deux, trois ou quatre.*"
+- assertVisible: "Quand prendre mes médicaments"
+- assertVisible: "Une semaine sur deux"
+- assertVisible: "Tous les jours, une semaine sur deux.*"
+- tapOn: "OK"
+- assertVisible: "Tous les jours, une semaine sur deux\\. Prochaine : aujourd'hui"
+- tapOn: "Continuer"
+- tapOn: "Créer la prise"
 - scrollUntilVisible:
     element:
       text: "08:00\\. Tous les jours, une semaine sur deux\\. Prochaine : aujourd'hui.*Ibuprofène.*"
     centerElement: true
 - tapOn: "Nouvelle prise"
-- tapOn: "Personnalisé"
-- tapOn: "Mois"
-- assertVisible: "Prochaines prises"
-- assertVisible: "Le .* de chaque mois.*"
-- tapOn: "Nouvelle prise"
-- tapOn: "Ajouter un médicament"
+- scrollUntilVisible:
+    element:
+      text: "Nouveau médicament"
+    centerElement: true
 - tapOn: "Nouveau médicament"
 - tapOn: "Nom"
 - inputText: "Vitamine K"
+- pressKey: Enter
 - tapOn: "Ajouter à la prise"
-- tapOn: "Enregistrer"
+- tapOn: "Continuer avec 1 médicament"
+- tapOn: "Tous les jours"
+- tapOn: "Un jour par mois.*"
+- assertVisible: "Prochaines prises"
+- assertVisible: "Le .* de chaque mois.*"
+- tapOn: "OK"
+- tapOn: "Continuer"
+- tapOn: "Créer la prise"
 - scrollUntilVisible:
     element:
       text: "08:00\\. Le .* de chaque mois\\. Prochaine : aujourd'hui.*Vitamine K.*"
