@@ -39,7 +39,11 @@ jest.mock("expo-router", () => {
   return {
     router: { navigate: jest.fn(), push: jest.fn(), back: jest.fn() },
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
-    useNavigation: () => ({ getState: () => undefined, dispatch: jest.fn() }),
+    useNavigation: () => ({
+      getState: () => undefined,
+      dispatch: jest.fn(),
+      getParent: () => undefined,
+    }),
   };
 });
 

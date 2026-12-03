@@ -5,6 +5,7 @@ import { sortIntakeMeds } from "@/domain/intake";
 import { fromLocalDate } from "@/domain/intakeLog";
 import { database } from "@/shared/database/database";
 
+import { useRefreshOnForeground } from "@/features/today/hooks/useRefreshOnForeground";
 import { getIntakeLogsOfDay } from "@/features/today/queries/getIntakeLogsOfDay";
 import { getIntakesOfDay } from "@/features/today/queries/getIntakesOfDay";
 import { getMedLogsOfDay } from "@/features/today/queries/getMedLogsOfDay";
@@ -33,6 +34,7 @@ export function useDayData(localDate: string): DayData {
   }, [localDate]);
 
   useFocusEffect(refresh);
+  useRefreshOnForeground(refresh);
 
   if (storedData.localDate !== localDate) {
     setStoredData(readDay(localDate));

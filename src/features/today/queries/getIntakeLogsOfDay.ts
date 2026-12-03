@@ -17,3 +17,7 @@ export function getIntakeLogsOfDay(database: Database, localDate: string): Intak
     ORDER BY ${intakeLogTable.expectedIntakeAt}
   `);
 }
+
+export function findIntakeLog(intakeLogs: IntakeLog[], intakeId: string): IntakeLog | undefined {
+  return intakeLogs.findLast((intakeLog) => intakeLog.intakeId === intakeId);
+}

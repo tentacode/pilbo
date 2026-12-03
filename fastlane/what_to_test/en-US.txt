@@ -1,3 +1,8 @@
-Thank you for testing Pilbo!
+Thank you for testing Pilbo! What's new in this version:
 
-Try adding your intakes, taking one from a reminder notification and tracking a stock. If something feels off, write to us at pilbo@tentacode.dev, with a screenshot if possible.
+- Adding an intake now takes 3 guided steps.
+- New rhythms: every X weeks, every X months or in cycles (e.g. 21 days on, 7 days off).
+- You can set an end date, handy for a short treatment.
+- If the app closes unexpectedly, it offers to send us a report.
+
+Any feedback? Write to us at pilbo@tentacode.dev, with a screenshot if possible.

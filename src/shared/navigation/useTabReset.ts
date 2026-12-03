@@ -1,5 +1,6 @@
 import { useNavigation } from "expo-router";
-import { StackActions } from "expo-router/react-navigation";
+import { type ParamListBase, StackActions } from "expo-router/react-navigation";
+import type { BottomTabNavigationProp } from "expo-router/tabs";
 import { useEffect, useEffectEvent, useRef } from "react";
 import type { ScrollView } from "react-native";
 
@@ -12,12 +13,16 @@ export function useTabReset(tab: ResettableTab, onReset?: () => void) {
   const navigation = useNavigation();
   const reduceMotion = useReduceMotion();
 
+  const scrollToTop = useEffectEvent(() => {
+    scrollViewReference.current?.scrollTo({ y: 0, animated: !reduceMotion });
+    onReset?.();
+  });
+
   const reset = useEffectEvent(() => {
     if ((navigation.getState()?.index ?? 0) > 0) {
       navigation.dispatch(StackActions.popToTop());
     }
-    scrollViewReference.current?.scrollTo({ y: 0, animated: !reduceMotion });
-    onReset?.();
+    scrollToTop();
   });
 
   useEffect(
@@ -29,6 +34,21 @@ export function useTabReset(tab: ResettableTab, onReset?: () => void) {
       }),
     [tab],
   );
+
+  useEffect(() => {
+    const tabNavigation = navigation.getParent<
+      BottomTabNavigationProp<ParamListBase> | undefined
+    >();
+    if (tabNavigation === undefined) {
+      return;
+    }
+    // The stack already pops to its first screen when its selected tab is pressed again.
+    return tabNavigation.addListener("tabPress", () => {
+      if (tabNavigation.isFocused()) {
+        scrollToTop();
+      }
+    });
+  }, [navigation]);
 
   return scrollViewReference;
 }

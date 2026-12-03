@@ -6,6 +6,7 @@ import { fromLocalDateTime, toLocalDate } from "@/domain/intakeLog";
 import { database } from "@/shared/database/database";
 
 import { useCurrentMinute } from "@/features/today/hooks/useCurrentMinute";
+import { useRefreshOnForeground } from "@/features/today/hooks/useRefreshOnForeground";
 import { getDayData } from "@/features/today/queries/getDayData";
 import { getUpcomingIntake } from "@/features/today/queries/getUpcomingIntake";
 import {
@@ -36,6 +37,7 @@ export function useTodayData(): TodayData {
   }, []);
 
   useFocusEffect(refresh);
+  useRefreshOnForeground(refresh);
 
   if (storedData.localDate !== localDate) {
     setStoredData(getDayData(database, now));

@@ -68,7 +68,7 @@ const variant = VARIANTS[appVariant];
 const config: ExpoConfig = {
   name: "Pilbo",
   slug: "pilbo",
-  version: "1.0.0",
+  version: "1.1.0",
   orientation: "portrait",
   icon: variant.icon,
   scheme: "pilbo",

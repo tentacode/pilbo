@@ -5,7 +5,27 @@ import { AccessibilityInfo, type ScrollView } from "react-native";
 import { useTabResetStore } from "./tabResetStore";
 import { useTabReset } from "./useTabReset";
 
-const mockNavigation = { getState: jest.fn(), dispatch: jest.fn() };
+type TabPressListener = () => void;
+
+const mockTabNavigation = {
+  isFocused: jest.fn(),
+  listeners: [] as TabPressListener[],
+  addListener: jest.fn((_event: string, listener: TabPressListener) => {
+    mockTabNavigation.listeners.push(listener);
+    return jest.fn();
+  }),
+};
+const mockNavigation = {
+  getState: jest.fn(),
+  dispatch: jest.fn(),
+  getParent: () => mockTabNavigation,
+};
+
+function pressTab() {
+  for (const listener of mockTabNavigation.listeners) {
+    listener();
+  }
+}
 
 jest.mock("expo-router", () => ({ useNavigation: () => mockNavigation }));
 
@@ -20,6 +40,7 @@ describe("useTabReset", () => {
   beforeEach(() => {
     useTabResetStore.setState({ requestCounts: { today: 0, meds: 0 } });
     mockNavigation.getState.mockReturnValue({ index: 0 });
+    mockTabNavigation.listeners = [];
   });
 
   afterEach(() => {
@@ -63,5 +84,29 @@ describe("useTabReset", () => {
     await act(() => useTabResetStore.getState().requestTabReset("meds"));
 
     expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false });
+  });
+
+  it("scrolls to the top when the selected tab is pressed again", async () => {
+    mockTabNavigation.isFocused.mockReturnValue(true);
+    const onReset = jest.fn();
+    const scrollTo = await renderTabReset(onReset);
+
+    await act(() => pressTab());
+
+    expect(mockTabNavigation.addListener).toHaveBeenCalledWith("tabPress", expect.any(Function));
+    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: expect.any(Boolean) });
+    expect(onReset).toHaveBeenCalledTimes(1);
+    expect(mockNavigation.dispatch).not.toHaveBeenCalled();
+  });
+
+  it("ignores the press that switches to the tab", async () => {
+    mockTabNavigation.isFocused.mockReturnValue(false);
+    const onReset = jest.fn();
+    const scrollTo = await renderTabReset(onReset);
+
+    await act(() => pressTab());
+
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(onReset).not.toHaveBeenCalled();
   });
 });

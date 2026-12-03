@@ -8,7 +8,7 @@ import { database } from "@/shared/database/database";
 import { formatIntakeTime } from "@/shared/i18n/formatters";
 
 import { rescheduleAfterChange } from "@/features/pillbox/hooks/useIntakeActions";
-import { getIntakeLogsOfDay } from "@/features/today/queries/getIntakeLogsOfDay";
+import { findIntakeLog, getIntakeLogsOfDay } from "@/features/today/queries/getIntakeLogsOfDay";
 import { getIntakesOfDay } from "@/features/today/queries/getIntakesOfDay";
 import { saveIntakeLogChange } from "@/features/today/queries/saveIntakeLogChange";
 import type { IntakeLogDraft } from "@/features/today/utils/intakeLogDraft";
@@ -19,9 +19,7 @@ function readIntakeOfDay(intakeId: string, localDate: string) {
   );
   return {
     intake: intake && sortIntakeMeds(intake),
-    intakeLog: getIntakeLogsOfDay(database, localDate).find(
-      (candidate) => candidate.intakeId === intakeId,
-    ),
+    intakeLog: findIntakeLog(getIntakeLogsOfDay(database, localDate), intakeId),
   };
 }
 

@@ -5,8 +5,9 @@ import type { Database } from "@/shared/database/types";
 
 import { getStockByMedId } from "@/features/stocks/queries/getStockByMedId";
 import { saveStock } from "@/features/stocks/queries/saveStock";
-import { getIntakeLogsOfDay } from "./getIntakeLogsOfDay";
+import { findIntakeLog, getIntakeLogsOfDay } from "./getIntakeLogsOfDay";
 import { getIntakesOfDay } from "./getIntakesOfDay";
+import { insertIntakeLog } from "./insertIntakeLog";
 import { type EditedIntakeStatus, saveIntakeLogChange } from "./saveIntakeLogChange";
 
 const LOCAL_DATE = "2026-10-14";
@@ -132,5 +133,34 @@ describe("saveIntakeLogChange", () => {
 
     expect(change(database, intake, "none")).toBeUndefined();
     expect(stockOf(database, medId)).toBe(INITIAL_STOCK);
+  });
+
+  it("removes the duplicate logs of the day and gives their pills back", () => {
+    const { database, intake, medId, quantity } = setup();
+    change(database, intake, "taken");
+    insertIntakeLog(database, {
+      intakeId: intake.id,
+      status: "missed",
+      expectedIntakeAt: expectedIntakeAtOf(intake),
+      createdAt: `${LOCAL_DATE}T10:00`,
+    });
+    const shownLog = findIntakeLog(getIntakeLogsOfDay(database, LOCAL_DATE), intake.id);
+
+    saveIntakeLogChange(database, {
+      intake,
+      localDate: LOCAL_DATE,
+      previousLog: shownLog,
+      status: "taken",
+      takenTime: { hour: 11, minute: 0 },
+    });
+
+    expect(getIntakeLogsOfDay(database, LOCAL_DATE)).toEqual([
+      expect.objectContaining({
+        id: shownLog?.id,
+        status: "taken",
+        createdAt: `${LOCAL_DATE}T11:00`,
+      }),
+    ]);
+    expect(stockOf(database, medId)).toBe(INITIAL_STOCK - quantity);
   });
 });

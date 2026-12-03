@@ -1,3 +1,8 @@
-Merci de tester Pilbo !
+Merci de tester Pilbo ! Nouveautés de cette version :
 
-Essayez d'ajouter vos prises, de valider un rappel depuis la notification et de suivre un stock. Si quelque chose vous semble étrange, écrivez-nous à pilbo@tentacode.dev, avec une capture d'écran si possible.
+- Ajouter une prise se fait maintenant en 3 étapes guidées.
+- Nouveaux rythmes : toutes les X semaines, tous les X mois ou en cycle (ex. 21 jours de prise, 7 jours de pause).
+- Vous pouvez fixer une date de fin, utile pour un traitement court.
+- Si l'app se ferme d'un coup, elle vous propose de nous envoyer un rapport.
+
+Une remarque ? Écrivez-nous à pilbo@tentacode.dev, avec une capture d'écran si possible.
