@@ -115,10 +115,10 @@ describe("PILL_SHAPES", () => {
     expect(PILL_SHAPES.sachet.hasScoreLine).toBe(false);
   });
 
-  it("gives a white container to the syrup and drops shapes only", () => {
+  it("gives a white container to the syrup, drops and nail polish shapes only", () => {
     const shapesWithWhiteContainer = Object.entries(PILL_SHAPES)
       .filter(([, configuration]) => configuration.hasWhiteContainer)
       .map(([shape]) => shape);
-    expect(shapesWithWhiteContainer).toEqual(["syrup", "drops"]);
+    expect(shapesWithWhiteContainer).toEqual(["syrup", "drops", "nailPolish"]);
   });
 });

@@ -5,8 +5,15 @@ import type { PillDesign } from "@/domain/med";
 import { sizes } from "../../tokens";
 import { CapsulePill } from "./CapsulePill";
 import { DropsPill } from "./DropsPill";
+import { NailPolishPill } from "./NailPolishPill";
 import { OvalPill } from "./OvalPill";
-import { outlineRatioFor, PILL_CENTER, PILL_VIEWBOX, pillScales } from "./Pill.styles";
+import {
+  outlineRatioFor,
+  PILL_CENTER,
+  PILL_VIEWBOX,
+  pillScales,
+  showsDetailsAt,
+} from "./Pill.styles";
 import { RoundPill } from "./RoundPill";
 import { SachetPill } from "./SachetPill";
 import { SoftgelPill } from "./SoftgelPill";
@@ -25,7 +32,12 @@ export function Pill({ design, displaySize = sizes.pillInList }: PillProps) {
   return (
     <Svg width={displaySize} height={displaySize} viewBox={PILL_VIEWBOX} accessible={false}>
       <G scale={scale} originX={PILL_CENTER} originY={PILL_CENTER}>
-        <PillShape design={design} scale={scale} outlineRatio={outlineRatioFor(displaySize)} />
+        <PillShape
+          design={design}
+          scale={scale}
+          outlineRatio={outlineRatioFor(displaySize)}
+          showsDetails={showsDetailsAt(displaySize)}
+        />
       </G>
     </Svg>
   );
@@ -35,9 +47,10 @@ type PillShapeProps = {
   design: PillDesign;
   scale: number;
   outlineRatio: number;
+  showsDetails: boolean;
 };
 
-function PillShape({ design, ...strokeProps }: PillShapeProps) {
+function PillShape({ design, showsDetails, ...strokeProps }: PillShapeProps) {
   switch (design.shape) {
     case "round":
       return <RoundPill colors={design.colors} {...strokeProps} />;
@@ -59,5 +72,7 @@ function PillShape({ design, ...strokeProps }: PillShapeProps) {
       return <SyrupPill colors={design.colors} {...strokeProps} />;
     case "drops":
       return <DropsPill colors={design.colors} {...strokeProps} />;
+    case "nailPolish":
+      return <NailPolishPill colors={design.colors} showsDetails={showsDetails} {...strokeProps} />;
   }
 }

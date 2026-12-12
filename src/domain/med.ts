@@ -8,7 +8,8 @@ export type PillShape =
   | "sachet"
   | "tube"
   | "syrup"
-  | "drops";
+  | "drops"
+  | "nailPolish";
 
 export type PillSize = "small" | "medium" | "large";
 
@@ -34,6 +35,7 @@ export const PILL_SHAPES: Record<PillShape, PillShapeConfiguration> = {
   tube: { hasScoreLine: false, hasWhiteContainer: false },
   syrup: { hasScoreLine: false, hasWhiteContainer: true },
   drops: { hasScoreLine: false, hasWhiteContainer: true },
+  nailPolish: { hasScoreLine: false, hasWhiteContainer: true },
 };
 
 export interface Med {

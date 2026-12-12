@@ -4,20 +4,33 @@ allowBuilds:
   esbuild: false
   unrs-resolver: true
 overrides:
+  cross-spawn@>=7 <7.1.1: ">=7.1.1 <8"
   esbuild@<0.24.3: ">=0.25.0 <0.26"
-  glob@>=13 <14.0.2: ">=14.0.2 <15"
-  minimatch@>=10 <11.0.1: ">=11.0.1 <12"
-  node-forge@<1.4.1: ">=1.4.1 <2"
+  glob@>=13 <14.0.6: ">=14.0.6 <15"
+  minimatch@>=10 <11.0.8: ">=11.0.8 <12"
+  node-forge@<1.4.4: ">=1.4.4 <2"
+  semver@>=6 <6.3.2: ">=6.3.2 <7"
+  semver@>=7 <7.8.6: ">=7.8.6 <8"
+  terser@>=5 <5.51.3: ">=5.51.3 <6"
+  ws@>=7 <7.5.14: ">=7.5.14 <8"
+  ws@>=8 <8.23.0: ">=8.23.0 <9"
   uuid@<11.1.1: ">=11.1.1 <12"
   zod@<4.6.6: ">=4.6.6 <5"
 # Unfixable advisories, all in dev/build tooling, never shipped in the app bundle:
 # - decode-uri-component@0.2.2 (expo-router > query-string@7): the patched releases are ESM-only,
 #   which breaks query-string@7 (CommonJS require).
 # - deepmerge@4.3.1 (@expo/config): no patched release published.
+# - glob@7.2.3 (jest > babel-plugin-istanbul > test-exclude): no patched 7.x release.
+# - css-what@6.2.2 (react-native-svg > css-select@5): the patched 8.x is ESM-only, which breaks
+#   css-select@5 (CommonJS require). Only reached by SvgCss/SvgXml, which the app never uses.
 audit:
   ignore:
     - GHSA-vcc3-ghjq-m6fr
     - GHSA-qr28-fpjm-wq7f
     - GHSA-gcqx-w48m-w2h4
+    - GHSA-c6wh-w8c3-cv3g
+    - GHSA-4x64-245j-54h4
+    - GHSA-2xp8-p559-r942
+    - GHSA-9j36-46c5-8qff
 patchedDependencies:
   expo-notifications: patches/expo-notifications.patch

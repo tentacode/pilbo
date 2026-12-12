@@ -71,6 +71,7 @@ function shapeNamesOf(t: TFunction<"pillbox">): Record<PillShape, string> {
     tube: t("tube"),
     syrup: t("sirop"),
     drops: t("gouttes"),
+    nailPolish: t("vernis"),
   };
 }
 

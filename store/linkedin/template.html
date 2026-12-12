@@ -163,6 +163,12 @@
         border-radius: 11px;
         box-shadow: 0 0 0 1.5px rgba(46, 42, 92, 0.25);
       }
+      .tagline {
+        font-family: "Atkinson", sans-serif;
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--ink-secondary);
+      }
 
       .pill {
         position: absolute;
@@ -255,6 +261,23 @@
         border-radius: 38px;
         background: #000;
       }
+
+      .phone[data-frame="android"] {
+        --screen-radius: 72px;
+      }
+      .phone[data-frame="android"] .side-button.left {
+        display: none;
+      }
+      .phone[data-frame="android"] .side-button.power {
+        top: 520px;
+        height: 160px;
+      }
+      .phone[data-frame="android"] .island {
+        top: calc(var(--bezel) + 34px);
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+      }
     </style>
   </head>
   <body>
@@ -265,7 +288,12 @@
         <p class="eyebrow" id="eyebrow"></p>
         <h1 class="headline" id="headline"></h1>
         <p class="subtitle" id="subtitle"></p>
-        <p class="brand"><img src="../../assets/images/icon.png" alt="" />Pilbo</p>
+        <p class="brand">
+          <img src="../../assets/images/icon.png" alt="" />Pilbo<span
+            class="tagline"
+            id="tagline"
+          ></span>
+        </p>
       </header>
     </main>
 
@@ -336,6 +364,7 @@
       headlineText.textContent = variant.headline;
       headline.appendChild(headlineText);
       document.getElementById("subtitle").textContent = variant.subtitle ?? "";
+      document.getElementById("tagline").textContent = variant.tagline ?? "";
 
       async function fitHeadline() {
         await document.fonts.load('64px "Young Serif"');
@@ -366,6 +395,7 @@
       const phoneTemplate = document.getElementById("phone-template");
       for (const phoneConfig of variant.phones) {
         const phone = phoneTemplate.content.firstElementChild.cloneNode(true);
+        if (variant.frame) phone.dataset.frame = variant.frame;
         phonesContainer.appendChild(phone);
         const scale = phoneConfig.height / phone.offsetHeight;
         phone.style.left = `${phoneConfig.x - phone.offsetWidth / 2}px`;

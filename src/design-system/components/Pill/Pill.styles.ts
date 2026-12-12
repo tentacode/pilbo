@@ -23,6 +23,10 @@ export function outlineRatioFor(displaySize: number): number {
   return displaySize >= MEDIUM_DISPLAY_SIZE ? 1.4 / 1.8 : 1;
 }
 
+export function showsDetailsAt(displaySize: number): boolean {
+  return displaySize >= MEDIUM_DISPLAY_SIZE;
+}
+
 export function pillStrokes(themeColors: ThemeColors, scale: number, outlineRatio = 1) {
   return {
     outline: {

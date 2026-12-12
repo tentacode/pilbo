@@ -5,6 +5,20 @@ globalThis.linkedinVariants = {
   language: "fr",
   variants: [
     {
+      id: "android-testers",
+      background: "lavender",
+      frame: "android",
+      headline: "Cherche testeur·euses\nsur Android",
+      subtitle: "pour publier Pilbo sur le Play Store",
+      tagline: "un pilulier avec rappels",
+      phones: [{ screenshot: "01-today.png", x: 930, y: 330, height: 560, rotate: 6 }],
+      pills: [
+        { shape: "round", color: "butter", x: 1140, y: 110, size: 130, rotate: 0 },
+        { shape: "capsule", color: "turquoise", x: 720, y: 540, size: 160, rotate: -25 },
+        { shape: "bicolor", color: "roseStrong", x: 1140, y: 560, size: 150, rotate: 30 },
+      ],
+    },
+    {
       id: "testers",
       background: "lavender",
       eyebrow: "Bêta ouverte sur iPhone",

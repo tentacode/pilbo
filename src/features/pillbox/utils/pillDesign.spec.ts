@@ -49,6 +49,7 @@ describe("pillShapes", () => {
       "tube",
       "syrup",
       "drops",
+      "nailPolish",
     ]);
   });
 });
@@ -113,9 +114,9 @@ describe("randomPillDesign", () => {
     });
   });
 
-  it("gives a white container to a random syrup or drops", () => {
+  it("gives a white container to a random shape with a container", () => {
     expect(randomPillDesign(current, sequence(0.99, 0, 0.2, 0.9))).toEqual({
-      shape: "drops",
+      shape: "nailPolish",
       size: "small",
       colors: ["#FBE29A", "#FFFFFF"],
     });

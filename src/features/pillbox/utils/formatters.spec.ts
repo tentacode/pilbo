@@ -149,6 +149,7 @@ describe("formatShapeName", () => {
     expect(formatShapeName(t, "tube")).toBe("Tube");
     expect(formatShapeName(t, "syrup")).toBe("Sirop");
     expect(formatShapeName(t, "drops")).toBe("Gouttes");
+    expect(formatShapeName(t, "nailPolish")).toBe("Vernis");
   });
 });
 
