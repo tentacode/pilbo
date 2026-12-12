@@ -13,7 +13,7 @@ import { getPermissionGranted, resetReminders } from "./notifications";
 import { registerReminderActions } from "./reminderActionCategory";
 import { planIntakeDays } from "./utils/planIntakeDays";
 import { planLowStockAlerts } from "./utils/planLowStockAlerts";
-import { planReminders } from "./utils/planReminders";
+import { pendingTodayReminderIntakes, planReminders } from "./utils/planReminders";
 import { planReopenAppWarning } from "./utils/planReopenAppWarning";
 
 let rescheduling: Promise<void> = Promise.resolve();
@@ -38,14 +38,16 @@ async function reschedule(database: Database, now: Date): Promise<void> {
   await registerReminderActions();
   const { medStocks, intakes, intakeLogs } = getStocksData(database, now);
   const stockItems = computeStockItems(medStocks, intakes, intakeLogs, now);
+  const intakeDays = planIntakeDays(getIntakeVersionsOn(database, now).map(sortIntakeMeds), now);
+  const todayLogs = getIntakeLogsOfDay(database, toLocalDate(now));
   const plannedReminders = planReminders({
-    intakeDays: planIntakeDays(getIntakeVersionsOn(database, now).map(sortIntakeMeds), now),
-    todayLogs: getIntakeLogsOfDay(database, toLocalDate(now)),
+    intakeDays,
+    todayLogs,
     lowStockAlerts: planLowStockAlerts(stockItems, now, lowStockSound),
     now,
   });
-  await resetReminders([
-    ...plannedReminders,
-    ...planReopenAppWarning(plannedReminders, lowStockSound),
-  ]);
+  await resetReminders(
+    [...plannedReminders, ...planReopenAppWarning(plannedReminders, lowStockSound)],
+    pendingTodayReminderIntakes(intakeDays, todayLogs, now),
+  );
 }

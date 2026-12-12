@@ -66,14 +66,32 @@ function isToday({ day }: IntakeDay, now: Date): boolean {
   return toLocalDate(day) === toLocalDate(now);
 }
 
+function pendingIntakesOf({ intakes }: IntakeDay, todayLogs: IntakeLog[]): Intake[] {
+  const loggedIntakeIds = new Set(todayLogs.map(({ intakeId }) => intakeId));
+  return intakes.filter(({ id }) => !loggedIntakeIds.has(id));
+}
+
+export function pendingTodayReminderIntakes(
+  intakeDays: IntakeDay[],
+  todayLogs: IntakeLog[],
+  now: Date,
+): ReminderIntake[] {
+  const [firstDay] = intakeDays;
+  if (firstDay === undefined || !isToday(firstDay, now)) {
+    return [];
+  }
+  return pendingIntakesOf(firstDay, todayLogs).map(({ id }) => ({
+    intakeId: id,
+    intakeDay: toLocalDate(now),
+  }));
+}
+
 function planTodayReminders(
-  { intakes }: IntakeDay,
+  intakeDay: IntakeDay,
   todayLogs: IntakeLog[],
   now: Date,
 ): PlannedReminder[] {
-  const loggedIntakeIds = new Set(todayLogs.map(({ intakeId }) => intakeId));
-  const pendingIntakes = intakes.filter(({ id }) => !loggedIntakeIds.has(id));
-  return planDayReminders(now, pendingIntakes)
+  return planDayReminders(now, pendingIntakesOf(intakeDay, todayLogs))
     .flat()
     .filter(({ date }) => date > now);
 }

@@ -3,7 +3,7 @@ import { addDays } from "@/domain/intakeLog";
 
 import { createIntake, createIntakeLog } from "@/features/today/utils/testIntakes";
 import { type IntakeDay, planIntakeDays } from "./planIntakeDays";
-import { type PlannedReminder, planReminders } from "./planReminders";
+import { type PlannedReminder, pendingTodayReminderIntakes, planReminders } from "./planReminders";
 
 const MORNING = createIntake(8, 20);
 const NOON = createIntake(12, 20);
@@ -381,5 +381,27 @@ describe("planReminders", () => {
     });
 
     expect(reminder).toMatchObject({ sound: "chime", channelId: "intake-reminders-chime" });
+  });
+});
+
+describe("pendingTodayReminderIntakes", () => {
+  it("returns the intakes of today without a log", () => {
+    const now = at(14, 9, 0);
+
+    expect(
+      pendingTodayReminderIntakes(
+        consecutiveDays(now, [MORNING, NOON], [MORNING]),
+        [createIntakeLog(MORNING, "taken", { hour: 8, minute: 30 })],
+        now,
+      ),
+    ).toEqual([{ intakeId: NOON.id, intakeDay: "2026-10-14" }]);
+  });
+
+  it("returns nothing when no intake is due today", () => {
+    const now = at(14, 9, 0);
+
+    expect(
+      pendingTodayReminderIntakes([{ day: addDays(now, 1), intakes: [MORNING] }], [], now),
+    ).toEqual([]);
   });
 });

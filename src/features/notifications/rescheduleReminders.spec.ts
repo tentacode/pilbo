@@ -152,6 +152,18 @@ describe("rescheduleReminders", () => {
     expect(plannedDaysOf(plannedReminders)).toEqual(["2026-10-14", "2026-10-15", "2026-10-16"]);
   });
 
+  it("keeps the displayed reminders of the intakes still pending today", async () => {
+    jest.mocked(getPermissionGranted).mockResolvedValue(true);
+
+    await rescheduleReminders(createTestDatabase({ withLogs: true, now: NOW }), NOW);
+
+    const [, pendingReminderIntakes] = jest.mocked(resetReminders).mock.calls[0];
+    expect(pendingReminderIntakes.length).toBeGreaterThan(0);
+    expect(pendingReminderIntakes.every(({ intakeDay }) => intakeDay === toLocalDate(NOW))).toBe(
+      true,
+    );
+  });
+
   it("plans ten days of a single daily intake", async () => {
     jest.mocked(getPermissionGranted).mockResolvedValue(true);
     const database = createTestDatabase({ seed: false });

@@ -14,6 +14,7 @@ Validé sur iPhone (spec 02) : notifications app fermée, son custom, badge, ann
 | `src/features/notifications/rescheduleReminders.ts`             | Lit la base, calcule les rappels, les replanifie.                                                                                                          |
 | `src/features/notifications/utils/planIntakeDays.ts`            | Prises de chaque jour, d'aujourd'hui à un an plus tard (`isIntakeDueOn`).                                                                                  |
 | `src/features/notifications/utils/planReminders.ts`             | Calcul pur des rappels et des badges (`now` en paramètre).                                                                                                 |
+| `src/features/notifications/utils/presentedNotifications.ts`    | Tri pur des notifications affichées : à garder ou à effacer.                                                                                               |
 | `src/features/notifications/utils/planLowStockAlerts.ts`        | Calcul pur des alertes de stock bas (`now` en paramètre).                                                                                                  |
 | `src/features/notifications/utils/reminderBadge.ios.ts`         | Badge d'un rappel : le nombre de prises en attente (`.android.ts` : aucun).                                                                                |
 | `patches/expo-notifications.patch`                              | Groupe de présentation (voir [Groupe de présentation](#groupe-de-présentation-patch)), actions (voir [Actions sur les rappels](#actions-sur-les-rappels)). |
@@ -41,7 +42,7 @@ Validé sur iPhone (spec 02) : notifications app fermée, son custom, badge, ann
    - Les mods iOS s'exécutent en ordre inverse : déclaré avant = exécuté après → il peut retirer la permission.
 3. **Team de signature** : `ios.appleTeamId`, lu depuis `APPLE_TEAM_ID` (`.env`) → conservée après `npx expo prebuild --clean`.
 
-## Principe : tout effacer, tout replanifier
+## Principe : tout replanifier
 
 Déclencheurs :
 
@@ -61,7 +62,9 @@ Déclencheurs :
 2. S'arrête là si la permission n'est pas accordée.
 3. Lit une seule fois les prises valides aujourd'hui (`getIntakeVersionsOn`, sans requête par jour), les logs du jour et les stocks. Ces versions valent aussi pour les jours suivants : `saveIntake` et `archiveIntake` écrivent toujours la date du jour dans `created_on` / `archived_on`.
 4. `planIntakeDays()` répartit les prises par jour avec `isIntakeDueOn` (rien une semaine en pause ni avant la date de début), `planLowStockAlerts()` calcule les alertes de stock bas, `planReminders()` la liste complète.
-5. `resetReminders()` fait un **nettoyage complet** (annule les planifiées, efface celles affichées, badge à 0), puis planifie chaque rappel.
+5. `resetReminders()` annule toutes les notifications planifiées, efface les notifications affichées devenues inutiles (voir ci-dessous), met à jour le badge, puis planifie chaque rappel.
+
+**Notifications affichées** (`triagePresentedNotifications`, `utils/presentedNotifications.ts`) : un rappel reste affiché tant que sa prise est en attente aujourd'hui (prévue ce jour, sans log, liste donnée par `pendingTodayReminderIntakes`). Tout le reste est effacé : rappels d'une prise validée, sautée, supprimée ou d'un autre jour, alertes de stock bas, avertissement « ouvrez l'app ». Ouvrir l'app ou valider une prise ne retire donc pas le rappel d'une autre prise en attente.
 
 Un échec est seulement affiché en console : tout sera replanifié au prochain déclencheur.
 
@@ -133,6 +136,8 @@ Sans ouverture de l'app ni action sur une notification, plus rien n'est planifi�
 
 Fonctionne app fermée : chaque rappel porte un chiffre calculé à l'avance. C'est le nombre de prises du même jour, sans log, dont l'heure est ≤ l'heure du rappel. iOS l'affiche quand le rappel se déclenche.
 
+À chaque replanification, le badge vaut le nombre de prises dont un rappel reste affiché.
+
 iOS uniquement (`reminderBadge.ios.ts`) : sur Android, aucun `badge` (voir [Badge Android](#badge-1)).
 
 ### Groupe de présentation (patch)
@@ -155,6 +160,7 @@ Spec 35. Appui long (iOS, Apple Watch) ou notification dépliée (Android) : « 
 - **Traitement** (`handleReminderAction`) : migration de la base (`migrateDatabase`, partagée avec `useDatabaseReady`), `applyReminderAction` (même enregistrement que « Aujourd'hui » via `saveIntakeValidation`, rien si la prise a déjà un log ce jour-là), `rescheduleReminders`, puis `completeReminderAction`.
 - **Démarrage** : `index.ts` appelle `startReminderActionHandling()` avant React. Une action peut lancer l'app en arrière-plan sans écran. La dernière réponse (`getLastNotificationResponse`) est relue au démarrage : l'événement part parfois avant l'abonnement du listener.
 - **Replanifications en série** : `rescheduleReminders` attend la précédente. Celle du lancement de l'app et celle de l'action se mélangeaient sinon (annulations et planifications entrelacées).
+- **Autres prises** : la replanification garde les rappels affichés des autres prises en attente (voir [Principe](#principe--tout-replanifier)).
 - `useOpenTabOnNotification` ignore les boutons : seul le tap simple ouvre un onglet.
 
 ### iOS (patch)

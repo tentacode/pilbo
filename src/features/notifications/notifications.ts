@@ -3,7 +3,9 @@ import * as Notifications from "expo-notifications";
 import { soundFileOf } from "@/domain/sound";
 
 import type { PlannedReminder } from "./utils/planReminders";
-import { REMINDER_CATEGORY_IDENTIFIER } from "./utils/reminderActions";
+import { triagePresentedNotifications } from "./utils/presentedNotifications";
+import { REMINDER_CATEGORY_IDENTIFIER, type ReminderIntake } from "./utils/reminderActions";
+import { reminderBadge } from "./utils/reminderBadge";
 
 // Without this handler, iOS hides notifications while the app is in the foreground.
 Notifications.setNotificationHandler({
@@ -37,10 +39,19 @@ export async function getPermissionStatus(): Promise<PermissionStatus> {
   return canAskAgain ? "undetermined" : "denied";
 }
 
-export async function resetReminders(plannedReminders: PlannedReminder[]): Promise<void> {
+export async function resetReminders(
+  plannedReminders: PlannedReminder[],
+  pendingReminderIntakes: ReminderIntake[],
+): Promise<void> {
   await Notifications.cancelAllScheduledNotificationsAsync();
-  await Notifications.dismissAllNotificationsAsync();
-  await Notifications.setBadgeCountAsync(0);
+  const { staleIdentifiers, displayedIntakeCount } = triagePresentedNotifications(
+    await Notifications.getPresentedNotificationsAsync(),
+    pendingReminderIntakes,
+  );
+  for (const identifier of staleIdentifiers) {
+    await Notifications.dismissNotificationAsync(identifier);
+  }
+  await Notifications.setBadgeCountAsync(reminderBadge(displayedIntakeCount) ?? 0);
 
   for (const {
     identifier,

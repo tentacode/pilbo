@@ -23,7 +23,7 @@ export function reminderActionStatus(
   return entry?.[0] as ReminderActionStatus | undefined;
 }
 
-type ReminderContent = {
+export type ReminderContent = {
   data?: Record<string, unknown> | null;
   dataString?: unknown;
 };
