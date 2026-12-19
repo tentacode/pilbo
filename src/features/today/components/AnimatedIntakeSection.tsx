@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import Animated from "react-native-reanimated";
 
 import {
-  intakeLayoutTransition,
   intakeSectionEntering,
   intakeSectionExiting,
 } from "@/features/today/utils/intakeCardAnimations";
@@ -13,11 +12,7 @@ type AnimatedIntakeSectionProps = {
 
 export function AnimatedIntakeSection({ children }: AnimatedIntakeSectionProps) {
   return (
-    <Animated.View
-      entering={intakeSectionEntering}
-      exiting={intakeSectionExiting}
-      layout={intakeLayoutTransition}
-    >
+    <Animated.View entering={intakeSectionEntering} exiting={intakeSectionExiting}>
       {children}
     </Animated.View>
   );
